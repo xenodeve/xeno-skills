@@ -79,11 +79,20 @@ rc=$(run --check)
 
 rc=$(run)
 [ "$rc" = 1 ] && grep -q "OPENCODE_PR_CLIENT_ID is not set" "$T/out" && ok "without client IDs: installed, variables reported missing" || bad "no IDs: rc=$rc"
+# A repo bootstrapped before #441 has a t4.json without the gate keys: setup adds them
+# (switch off), keeping every key the repo already has.
+grep -q '"requireOpenCodeReview": false' "$T/repo/.claude/t4.json" && grep -q '"opencodeBotLogin": "opencode-agent\[bot\]"' "$T/repo/.claude/t4.json"   && grep -q '"riskPaths"' "$T/repo/.claude/t4.json" && grep -q '"t4": true' "$T/repo/.claude/t4.json"   && ok "the gate keys are added to .claude/t4.json, switch off, existing keys kept" || bad "t4.json: $(cat "$T/repo/.claude/t4.json")"
+grep -q "t4-opencode-gate hook is not installed" "$T/out" && ok "a repo without the gate hook is told so" || bad "missing hook not reported"
 for f in $shared; do same "$B/files/$f" "$T/repo/$f" || { bad "not installed: $f"; break; }; done && ok "every shared file installed"
 [ -f "$T/repo/.opencode/skills/code-review/SKILL.md" ] && bad "skills materialised at setup (they belong to the run)" || ok "skills stay as .github/opencode/skills/<name>.md"
 grep -q '"api"' "$T/repo/.github/opencode/config.json" && grep -q '"auditLabel": "ci"' "$T/repo/.github/opencode/config.json" \
   && ok "components taken from triage-labels.md" || bad "config components: $(cat "$T/repo/.github/opencode/config.json")"
 
+rc=$(run --pr-client-id sk_pr --automation-client-id sk_auto)
+[ "$rc" = 1 ] && grep -q "t4-opencode-gate hook is not installed" "$T/out" && ok "variables set, but no gate hook: still exit 1" || bad "no hook: rc=$rc"
+# Either delivery path counts: the plugin (enabledPlugins) or the bootstrap copy + wiring.
+mkdir -p "$T/repo/.claude/hooks" && : > "$T/repo/.claude/hooks/t4-opencode-gate"
+printf '%s' '{"hooks": {"PreToolUse": [{"hooks": [{"command": "run-hook.cmd t4-opencode-gate"}]}]}}' > "$T/repo/.claude/settings.json"
 rc=$(run --pr-client-id sk_pr --automation-client-id sk_auto)
 [ "$rc" = 0 ] && ok "with both client IDs: exit 0" || { bad "with IDs: rc=$rc"; sed 's/^/    /' "$T/out"; }
 grep -q "^variable set OPENCODE_PR_CLIENT_ID --repo acme/widget --body sk_pr$" "$GH_LOG" && ok "sets OPENCODE_PR_CLIENT_ID on the resolved repo" || bad "PR variable not set"
@@ -98,6 +107,14 @@ grep -q "local edit" "$T/repo/.github/opencode/post.py" && ok "the edit survives
 grep -q edited "$T/repo/.github/opencode/config.json" && ok "an existing config.json is never rewritten" || bad "config.json was rewritten"
 rc=$(run --force)
 same "$B/files/.github/opencode/post.py" "$T/repo/.github/opencode/post.py" && ok "--force takes the bundle's copy" || bad "--force: rc=$rc"
+
+rc=$( ( cd "$T/repo" && PATH="$T/bin:$PATH" timeout 20 bash "$B/setup-opencode.sh" --check --pr-client-id ) > "$T/out" 2>&1; echo $? )
+[ "$rc" = 2 ] && grep -q "needs a value" "$T/out" && ok "a flag with no value is a usage error, not a hang" || bad "flag without value: rc=$rc"
+
+mkdir -p "$T/repo2/.claude" "$T/repo2/docs/agents"
+( cd "$T/repo2" && git init -q && echo '{"t4": true}' > .claude/t4.json && echo '# no component line' > docs/agents/triage-labels.md )
+rc=$( ( cd "$T/repo2" && PATH="$T/bin:$PATH" bash "$B/setup-opencode.sh" ) > "$T/out" 2>&1; echo $? )
+[ "$rc" = 1 ] && grep -q "component labels could not be read" "$T/out" && ok "unreadable component labels are reported, not left as template defaults" || bad "component labels: rc=$rc"
 
 rm "$T/repo/.claude/t4.json"; rc=$(run)
 [ "$rc" = 1 ] && grep -q "t4.json is missing" "$T/out" && ok "a repo without the T4 hooks is told to run that step first" || bad "no t4.json: rc=$rc"

@@ -29,7 +29,10 @@ developer does them by hand otherwise.
 
 ### 0. Preconditions the agent checks (no asking)
 
-- The hooks layer is installed: `.claude/t4.json` exists (`references/hooks-layer.md`).
+- The hooks layer is installed: `.claude/t4.json` exists, and `t4-opencode-gate` is installed,
+  through the xeno-skills plugin or as the bootstrap copy wired in `.claude/settings.json`
+  (`references/hooks-layer.md`). A repo bootstrapped before the gate existed lacks the hook; the
+  setup script in step 3 says so and adds the gate keys to `.claude/t4.json` (switch off).
 - `gh auth status` passes and `gh repo view --json nameWithOwner,id` resolves the repo. Note
   the repo **ID**: the Console pins each service account to it.
 
@@ -64,7 +67,8 @@ With claude-in-chrome (load the browser tools first; `tabs_context_mcp`, then a 
 
 3. Create the automation account the same way: Name `<repo> Automation`, Runs from **Branch**
    `main`.
-4. Read each account's **client ID** (`sk_…`) from the page. Two accounts are needed because PR
+4. Check that the repo ID each account shows equals the one from step 0, then read each
+   account's **client ID** (`sk_…`) from the page. Two accounts are needed because PR
    events present the OIDC subject `repo:<owner>/<repo>:pull_request`, while `schedule`,
    `issue_comment`, `issues` and `workflow_dispatch` present `ref:refs/heads/main`.
 
@@ -81,7 +85,9 @@ bash <path-to-t4-project-bootstrap>/references/opencode/setup-opencode.sh \
 ```
 
 It copies the bundle, writes `.github/opencode/config.json` once (component labels taken from
-`docs/agents/triage-labels.md`), sets the repo variables `OPENCODE_PR_CLIENT_ID` and
+`docs/agents/triage-labels.md`), adds the gate keys to `.claude/t4.json` when they are missing
+(switch off, existing keys untouched), checks that `t4-opencode-gate` is installed, sets the repo
+variables `OPENCODE_PR_CLIENT_ID` and
 `OPENCODE_AUTOMATION_CLIENT_ID` (variables, not secrets: secret scanning misreads the `sk_`
 prefix as a payment key), and lists what it cannot see. Exit 0 means every checkable precondition
 holds. `--check` reports without changing anything; a file that differs from the bundle is
@@ -92,8 +98,8 @@ security paths (auth, payments, secrets code) to the `security-review` pattern.
 
 Copy the **OpenCode** and **Review gates** sections of xeno-skills' `docs/agents/workflow.md`
 into the repo's `docs/agents/workflow.md`, in both language blocks, with the repo's names. Point
-the "Before merge / ship" row at Review gates. Set `riskPaths` in `.claude/t4.json` to the repo's
-money, auth and secrets code plus the defaults.
+the "Before merge / ship" row at Review gates. Add the repo's money, auth and secrets code to
+`riskPaths` in `.claude/t4.json` (the script wrote the defaults).
 
 ### 5. Prove it on the setup PR, then switch the gate on
 

@@ -318,7 +318,7 @@ def select_skills(files: list[str], cfg: dict | None = None) -> tuple[list[str],
     conditional skills and their path triggers come from config.json."""
     run = ["code-review", "scrutinize", "simplify"]
     skipped = []
-    for entry in (cfg or CONFIG)["conditionalSkills"]:
+    for entry in (cfg if cfg is not None else CONFIG)["conditionalSkills"]:
         pattern = re.compile(entry["paths"])
         if any(pattern.search(f) for f in files):
             run.append(entry["skill"])

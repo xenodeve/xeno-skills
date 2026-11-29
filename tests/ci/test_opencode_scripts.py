@@ -1681,3 +1681,17 @@ def test_the_shared_tooling_names_no_repo() -> None:
         text = path.read_text(encoding="utf-8")
         for word in ("xeno-skills", "xenodeve", "1286536411"):
             assert word not in text, f"{path.relative_to(ROOT)} names {word}"
+
+
+@pytest.mark.parametrize("workflow", ["opencode-review.yml", "opencode-ask.yml"])
+def test_the_trusted_tooling_check_requires_the_config(workflow: str) -> None:
+    # post.py stops without config.json, so a base revision that has post.py but not the
+    # config is not complete trusted tooling (independent review of #440 slice 2).
+    text = (ROOT / ".github/workflows" / workflow).read_text(encoding="utf-8")
+    check = next(line for line in text.splitlines() if '"$base/opencode/post.py"' in line and line.strip().startswith("if "))
+    assert '[ -f "$base/opencode/config.json" ]' in check
+
+
+def test_an_explicit_config_is_used_even_when_empty_of_skills() -> None:
+    run, skipped = post.select_skills(["hooks/x"], {"components": [], "auditLabel": "ci", "conditionalSkills": []})
+    assert run == ["code-review", "scrutinize", "simplify", "t4-gates"] and skipped == []

@@ -73,7 +73,7 @@ jobs:
           # (cp -r into an existing directory would nest, keeping the PR's files).
           rm -rf _trusted
           [ ! -e _trusted ]
-          if [ -f "$base/actions/opencode-run/action.yml" ] && [ -f "$base/opencode/post.py" ] && [ -f "$base/opencode/app-token.sh" ] && [ -f "$base/opencode/with-app-token.sh" ] && [ -f "$base/opencode/install-skills.sh" ]; then
+          if [ -f "$base/actions/opencode-run/action.yml" ] && [ -f "$base/opencode/post.py" ] && [ -f "$base/opencode/app-token.sh" ] && [ -f "$base/opencode/with-app-token.sh" ] && [ -f "$base/opencode/install-skills.sh" ] && [ -f "$base/opencode/config.json" ]; then
             cp -r "$base" _trusted
           else
             echo "::warning::The base revision has no OpenCode tooling yet (bootstrap); using the PR head copy."
