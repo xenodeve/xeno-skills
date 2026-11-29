@@ -68,7 +68,8 @@ runs:
     - name: Install reviewer skills
       shell: bash
       run: |
-        bash "$GITHUB_ACTION_PATH/../../opencode/install-skills.sh" "$GITHUB_ACTION_PATH/../../opencode/skills" || {
+        oc="$GITHUB_ACTION_PATH/../../opencode"
+        bash "$oc/install-skills.sh" "$oc/skills" || {
           echo "config: the reviewer skills could not be installed" > "$RUNNER_TEMP/opencode-cause"
           exit 1
         }

@@ -75,9 +75,17 @@ jobs:
           if [ "${found:-0}" -ne "$expected" ]; then
             echo ""
             echo "::error::installer discovered ${found:-0} of $expected skills."
-            echo "The usual cause is a skill nested inside another skill's directory:"
-            echo "the installer stops descending once a directory has its own SKILL.md,"
-            echo "so a family directory must be a container, never a skill (see #45)."
-            find skills -name SKILL.md | sort
+            if [ "${found:-0}" -gt "$expected" ]; then
+              # More than skills/ holds: a SKILL.md elsewhere in the tree would be
+              # installed into every user's agent. The OpenCode reviewer skills are
+              # stored as .github/opencode/skills/<name>.md for this reason (#440).
+              echo "A SKILL.md outside skills/ is being shipped:"
+              find . -name SKILL.md -not -path './skills/*' -not -path './.git/*' | sort
+            else
+              echo "The usual cause is a skill nested inside another skill's directory:"
+              echo "the installer stops descending once a directory has its own SKILL.md,"
+              echo "so a family directory must be a container, never a skill (see #45)."
+              find skills -name SKILL.md | sort
+            fi
             exit 1
           fi

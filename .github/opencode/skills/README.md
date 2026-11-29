@@ -2,7 +2,7 @@
 
 The OpenCode workflows (`.github/workflows/opencode-*.yml`, via `.github/actions/opencode-run`) run the OpenCode CLI read-only in the repo checkout. OpenCode discovers project skills in `.opencode/skills/<id>/SKILL.md`; the action's first step (`install-skills.sh`, tested) writes each `<id>.md` here to that path just before the run. Together they carry the **review half** of `t4-dev-workflow` (#440). Every skill is read-only and produces findings only.
 
-**These are not shipped skills, which is why they are not named `SKILL.md`.** The library this repo ships lives in `skills/`, and the `npx skills` installer scans the whole tree: a `SKILL.md` anywhere else would be installed into every user's agent (measured: storing them as `.opencode/skills/<id>/SKILL.md` took the installer from 74 to 82 skills). A test fails on any `SKILL.md` outside `skills/`.
+**These are not shipped skills, which is why they are not named `SKILL.md`.** The library this repo ships lives in `skills/`, and the `npx skills` installer scans the whole tree: a `SKILL.md` anywhere else would be installed into every user's agent (measured: storing them as `.opencode/skills/<id>/SKILL.md` took the installer from 74 to 82 skills). CI job `skill-discovery` fails, naming the file, on any `SKILL.md` outside `skills/`.
 
 | Skill | Runs |
 |---|---|
@@ -17,7 +17,7 @@ The OpenCode workflows (`.github/workflows/opencode-*.yml`, via `.github/actions
 
 `opencode-review.yml` works out the conditional triggers from the changed-file list (`post.py` `select_skills`, tested), then tells the model which skills to run and which to skip. The review lists each skipped skill as `Skipped: - <skill> — <reason>`. The posting script then appends the gate line `Verdict: <n> blocker, <n> major`, computed by `post.py`. It counts every `[blocker]`/`[major]` tag anywhere in the summary and in every inline comment body, including inline blocks that were not posted. A failed t4-gates row counts as a major, or as a blocker for gate 10 (the never-list). It overcounts and never undercounts. A review missing a `### <skill>` section for any skill that ran, or missing the `Skipped:` line, is not posted (cause `unavailable: malformed review`). Any model-written `Verdict:` is renamed `Model-verdict:`.
 
-These skills are read from the **base revision** on PR events: the action installs the copy next to itself, which is `_trusted/` (the base). So a PR cannot change the reviewer that reviews it; an edit here takes effect on the PR after it merges. Any `.opencode/skills` the checkout brings is deleted first.
+These skills are read from the **base revision** on PR events: the action installs the copy next to itself, which is `_trusted/` (the base). So a PR cannot change the reviewer that reviews it; an edit here takes effect on the PR after it merges. Any `.opencode/skills`, `.claude/skills` or `.agents/skills` the checkout brings is deleted first (OpenCode reads all three).
 
 ## Provenance
 
