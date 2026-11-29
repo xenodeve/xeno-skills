@@ -16,7 +16,7 @@ import json, sys, os, re
 root = sys.argv[1]
 
 def norm(path):
-    """event -> sorted [(matcher, (script names...))], ignoring the base-dir prefix."""
+    """event -> sorted [(matcher, ((script, timeout, onFailure)...))], ignoring the base-dir prefix."""
     hooks = json.load(open(path))["hooks"]
     out = {}
     for ev, groups in hooks.items():
@@ -25,7 +25,10 @@ def norm(path):
             scripts = []
             for h in g["hooks"]:
                 m = re.search(r'run-hook\.cmd"?\s+(\S+)', h["command"])
-                scripts.append(m.group(1) if m else h["command"])
+                # timeout and onFailure decide whether a slow or crashed hook blocks
+                # (t4-opencode-gate: 150 s, "block"), so they must match too.
+                scripts.append((m.group(1) if m else h["command"],
+                                h.get("timeout"), h.get("onFailure")))
             items.append((g.get("matcher", ""), tuple(scripts)))
         out[ev] = sorted(items)
     return out

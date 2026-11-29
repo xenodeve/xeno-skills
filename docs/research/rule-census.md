@@ -17,10 +17,10 @@ clink skill's rules govern a delegation that has its own reviewer
 
 | | machine-decidable | needs a trace | undecidable | **total** |
 |---|---|---|---|---|
-| **master** | 44 | 34 | 50 | **128** |
+| **master** | 44 | 35 | 50 | **129** |
 | **native subagent** | 1 | 2 | 1 | **4** |
 | **foreign CLI worker** | 1 | 0 | 0 | **1** |
-| **total** | **46** | **36** | **51** | **133** |
+| **total** | **46** | **37** | **51** | **134** |
 
 **What the foreign row means.** Those rules are listed separately rather than
 folded into undecidable because the distinction is actionable: a foreign trace
@@ -122,6 +122,7 @@ count is therefore a floor, not a total.
 | `t4-dev-workflow` | Every occurrence of the thing you're changing | trace | master |
 | `t4-dev-workflow` | Fixing the symptom you saw first. | trace | master |
 | `t4-dev-workflow` | Hook-enforced rules | machine | master |
+| `t4-dev-workflow` | OpenCode merge gate (opt-in, #441) | trace | master |
 | `t4-dev-workflow` | Opening a PR with no issue. | machine | master |
 | `t4-dev-workflow` | PRD → issues → PR | machine | master |
 | `t4-dev-workflow` | Planning from the first file you opened. | trace | master |

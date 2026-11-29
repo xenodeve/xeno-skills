@@ -11,6 +11,7 @@ Agents fail two ways in a T4 repo: they **don't invoke the skill** at all, and t
 | `t4-session-start` | `SessionStart` (`startup\|clear\|compact`) | Injects the `using-t4` map content, once per session | **Solves** "didn't invoke at start" |
 | `t4-prompt-reminder` | `UserPromptSubmit` | Injects a short rails reminder every turn | **Reduces** mid-session drift (soft) |
 | `t4-gate` | `PreToolUse` (`Bash`) | **Blocks** `gh pr create` with no referenced issue; blocks dangerous git (`reset --hard`, force-push, `clean -f`, `branch -D`); before `gh pr merge` runs the repo's `verify` itself — and, with `"requireGreenCI"`, checks the PR's CI too | **Enforces** the discrete, checkable rules (hard) |
+| `t4-opencode-gate` | `PreToolUse` (`^(Bash\|PowerShell\|Monitor\|mcp__github__.*[Mm]erge.*)$`, `timeout: 150`, `onFailure: "block"`) | Silent unless `.claude/t4.json` `"requireOpenCodeReview": true` (here or on the default branch). Then **denies** every merge except `gh pr merge <n> --match-head-commit <head sha>` as one plain command, and that one until the OpenCode review at the head says `Verdict: 0 blocker, 0 major` with every bot thread handled (#441; policy: the repo's `docs/agents/workflow.md` → Review gates) | **Enforces** the second-model review before merge (hard, opt-in) |
 
 **These are Claude Code hooks.** They fire on Claude's tool events, so they bind Claude and nothing else — a repo that also runs Codex or Gemini has agents that never meet this gate, and neither does a human pushing from the same clone. `guards-layer.md` moves the checkable rules into git, where everyone meets them; install both.
 
@@ -29,14 +30,15 @@ All committed (not `.local`), so they ship with the repo:
     ├── t4-session-start
     ├── t4-prompt-reminder
     ├── t4-gate
+    ├── t4-opencode-gate              # opt-in OpenCode merge gate (#441)
     └── using-t4.snapshot.md          # a copy of the current using-t4 SKILL.md (see below)
 ```
 
-The four scripts are the canonical hook scripts, kept byte-identical to the plugin's `hooks/` copies (a repo test enforces the sync). Copy them verbatim from `references/hooks/`.
+The scripts are the canonical hook scripts, kept byte-identical to the plugin's `hooks/` copies (a repo test enforces the sync). Copy them verbatim from `references/hooks/`.
 
 ## Install steps
 
-1. Copy `references/hooks/{run-hook.cmd, t4-session-start, t4-prompt-reminder, t4-gate}` → `<repo>/.claude/hooks/` and mark the scripts executable (`chmod +x`).
+1. Copy `references/hooks/{run-hook.cmd, t4-session-start, t4-prompt-reminder, t4-gate, t4-opencode-gate}` → `<repo>/.claude/hooks/` and mark the scripts executable (`chmod +x`).
 2. Copy `references/hooks/t4.json` → `<repo>/.claude/t4.json` (the guard marker).
 3. Merge `references/hooks/settings.json` into `<repo>/.claude/settings.json`. If the repo already has a `settings.json`, **merge the `hooks` keys** — don't clobber existing permissions/env. The commands use `${CLAUDE_PROJECT_DIR}` so they resolve without the plugin.
 4. Write `<repo>/.claude/hooks/using-t4.snapshot.md` = the **current** `using-t4` SKILL.md body. Without the plugin, `t4-session-start` has no `${CLAUDE_PLUGIN_ROOT}` to read from, so it falls back to this snapshot for full-content injection (else it injects only a short "invoke using-t4" directive). Refresh the snapshot when `using-t4` changes.
