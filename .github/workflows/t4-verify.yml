@@ -34,8 +34,13 @@ jobs:
           fetch-depth: 0
       # The suite shells out to perl, python and timeout; all are present on
       # ubuntu-latest. pytest is the one install: tests/ci/ runs the OpenCode
-      # helper tests through it, and fails (never skips) without it.
-      - run: python3 -m pip install --user pytest==9.1.1
+      # helper tests through it, and fails (never skips) without it. Into a
+      # setup-python interpreter, because ubuntu-24.04's system python is
+      # externally managed (PEP 668) and may refuse a pip install.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest==9.1.1
       - run: bash tests/hooks/run-all.sh
       # The git guards: every PR must carry an issue reference, a tree within
       # budget (no build artifacts), and a gate ledger stating every judgment

@@ -5,7 +5,7 @@ description: xeno-skills T4 gate checklist for a pull request, covering issue li
 
 # t4-gates (xeno-skills)
 
-Check the PR against each item. Mark it `pass`, `fail` or `n/a`, with one line of evidence. The rules come from `CLAUDE.md` and `docs/agents/workflow.md`. A `fail` on items 5–9 or 11 is `major`; a `fail` on 10 is a `blocker`.
+Check the PR against each item. Mark it `pass`, `fail` or `n/a`, with one line of evidence. The rules come from `CLAUDE.md` and `docs/agents/workflow.md`. A `fail` on any item is `major` (the poster counts every failed row), except item 10, where it is a `blocker`.
 
 1. **Issue link.** The PR title or body references an issue (`#n`), following the order PRD → issues → PR.
 2. **TDD present.** Behaviour changes come with new or changed tests in `tests/`. Docs-only PRs are `n/a`.
