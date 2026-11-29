@@ -104,6 +104,7 @@ batch done — not routine sub-progress.
 - Triage labels (canonical roles + T4 delta) → `docs/agents/triage-labels.md`
 - Domain doc consumption rules → `docs/agents/domain.md`
 - Domain glossary → `CONTEXT.md` (canonical: `UBIQUITOUS_LANGUAGE.md`)
+- OpenCode reviewer (advisory, read-only CI review as `opencode-agent[bot]`) → `docs/agents/workflow.md` → OpenCode; setup → `docs/agents/opencode-setup.md`
 
 ## Self-consistency rules (this repo only)
 
@@ -189,6 +190,7 @@ skip, PRD → issues → PR, TDD, bilingual tracker) อยู่ใน `using-t
 - Triage labels (roles มาตรฐาน + T4 delta) → `docs/agents/triage-labels.md`
 - กฎการอ่าน domain docs → `docs/agents/domain.md`
 - Domain glossary → `CONTEXT.md` (canonical: `UBIQUITOUS_LANGUAGE.md`)
+- OpenCode reviewer (review ใน CI เป็นคำแนะนำ อ่านอย่างเดียว โพสต์ในชื่อ `opencode-agent[bot]`) → `docs/agents/workflow.md` → OpenCode; การตั้งค่า → `docs/agents/opencode-setup.md`
 
 ## กฎ self-consistency (เฉพาะ repo นี้)
 

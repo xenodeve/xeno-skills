@@ -33,7 +33,14 @@ jobs:
         with:
           fetch-depth: 0
       # The suite shells out to perl, python and timeout; all are present on
-      # ubuntu-latest. bash is the harness — no package manager needed.
+      # ubuntu-latest. pytest is the one install: tests/ci/ runs the OpenCode
+      # helper tests through it, and fails (never skips) without it. Into a
+      # setup-python interpreter, because ubuntu-24.04's system python is
+      # externally managed (PEP 668) and may refuse a pip install.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest==9.1.1
       - run: bash tests/hooks/run-all.sh
       # The git guards: every PR must carry an issue reference, a tree within
       # budget (no build artifacts), and a gate ledger stating every judgment
@@ -73,9 +80,17 @@ jobs:
           if [ "${found:-0}" -ne "$expected" ]; then
             echo ""
             echo "::error::installer discovered ${found:-0} of $expected skills."
-            echo "The usual cause is a skill nested inside another skill's directory:"
-            echo "the installer stops descending once a directory has its own SKILL.md,"
-            echo "so a family directory must be a container, never a skill (see #45)."
-            find skills -name SKILL.md | sort
+            if [ "${found:-0}" -gt "$expected" ]; then
+              # More than skills/ holds: a SKILL.md elsewhere in the tree would be
+              # installed into every user's agent. The OpenCode reviewer skills are
+              # stored as .github/opencode/skills/<name>.md for this reason (#440).
+              echo "A SKILL.md outside skills/ is being shipped:"
+              find . -name SKILL.md -not -path './skills/*' -not -path './.git/*' | sort
+            else
+              echo "The usual cause is a skill nested inside another skill's directory:"
+              echo "the installer stops descending once a directory has its own SKILL.md,"
+              echo "so a family directory must be a container, never a skill (see #45)."
+              find skills -name SKILL.md | sort
+            fi
             exit 1
           fi

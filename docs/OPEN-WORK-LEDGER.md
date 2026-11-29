@@ -12,6 +12,17 @@ decision) · 🔴 **UNTRACKED** (MD-only, no GitHub issue — highest miss-risk)
 
 ---
 
+## Track 0 — OpenCode reviewer (#440, #441)
+
+| Item | Status | Gate | Next action |
+|---|---|---|---|
+| #440 slice 1: OpenCode review + ask/audit/triage/dispatch dogfooded here | ✅ | pending merge | Console service accounts and repo variables done 2026-11-29. After merge: verify `/oc`, triage and a `workflow_dispatch` audit from `main` (they cannot run before). |
+| #440 slice 2: ship the same as a `t4-project-bootstrap` step | 🟢 | after slice 1 | Template from this repo's files; one source, a sync test. |
+| #441 merge gate on the OpenCode review at the head SHA | 🟡 | after slice 1 | OrionFX PR #150 is the draft (unmerged); read its follow-ups (#149, #166) before porting. |
+| OrionFX #151/#164 follow-ups carried over with the port | 🟢 | — | Not yet fixed here: dict-shaped inline block, C-quoted diff paths, `/oc` output sanitising, body cap, watchdog sentinel exits. Skills-from-base is fixed here (`install-skills.sh`). |
+
+---
+
 ## Track 1 — hooks enforcement gaps (the gate itself)
 
 | Item | Status | Gate | Next action |
