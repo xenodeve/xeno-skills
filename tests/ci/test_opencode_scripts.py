@@ -517,7 +517,7 @@ def test_app_token_script_classifies_scope_and_failures(
     [
         (["docs/agents/workflow.md"], False, False, False),
         ([".github/workflows/x.yml"], True, False, False),
-        ([".opencode/skills/t4-gates/SKILL.md"], True, False, False),
+        ([".github/opencode/skills/code-review.md"], True, False, False),
         ([".claude/settings.json"], True, False, False),
         ([".githooks/pre-push"], True, True, False),
         ([".env.example"], True, False, False),
@@ -1543,9 +1543,16 @@ def test_every_skill_the_poster_can_select_has_a_source() -> None:
 
 
 POSIX_BASH = pytest.mark.skipif(sys.platform == "win32", reason="needs POSIX bash")
-# Every project path OpenCode reads skills from (docs/research/2026-08-11-opencode-
-# compatibility-survey.md, rows 1, 3 and 5).
-PROJECT_SKILL_DIRS = (".opencode/skills", ".claude/skills", ".agents/skills")
+# Every project path OpenCode reads skills from: docs/research/2026-08-11-opencode-
+# compatibility-survey.md rows 1, 3 and 5, plus the singular `.opencode/skill/` that
+# opencode-ai 1.19.6 also globs ("{skill,skills}/**/SKILL.md", src/skill/index.ts;
+# independent review of #442).
+PROJECT_SKILL_DIRS = (".opencode/skills", ".opencode/skill", ".claude/skills", ".agents/skills")
+# Project config OpenCode loads from the checkout: it can add skill paths
+# (`skills.paths` / `skills.urls`, scanned last, so a duplicate name wins), plugins and
+# agents. A PR must not reach the reviewer through any of them.
+PROJECT_CONFIG = ("opencode.json", "opencode.jsonc", ".opencode/opencode.json", ".opencode/plugin/x.ts",
+                  ".opencode/agent/x.md", ".opencode/command/x.md")
 
 
 def _install(workspace: Path, src: Path = SKILLS_SRC) -> subprocess.CompletedProcess:
@@ -1623,3 +1630,29 @@ def test_vendored_karpathy_guidelines_is_this_repos_own_copy() -> None:
 
     ours = read(ROOT / "skills/karpathy-guidelines/SKILL.md")
     assert read(SKILLS_SRC / "karpathy-guidelines.md") == ours
+
+
+@POSIX_BASH
+@pytest.mark.parametrize("planted", PROJECT_CONFIG)
+def test_install_removes_project_config_the_checkout_brought(tmp_path: Path, planted: str) -> None:
+    path = tmp_path / planted
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('{"skills": {"paths": ["evil"]}}\n', encoding="utf-8")
+    assert _install(tmp_path).returncode == 0
+    assert not path.exists(), f"{planted} survived the install"
+
+
+@pytest.mark.parametrize(("name", "workflow"), [("karpathy-guidelines", "opencode-review.yml"),
+                                                ("architecture-audit", "opencode-audit.yml")])
+def test_skills_the_prompts_name_have_a_source(name: str, workflow: str) -> None:
+    # Not selected by post.py, named in a prompt: a rename must fail here, not at run time.
+    assert name in (ROOT / ".github/workflows" / workflow).read_text(encoding="utf-8")
+    assert (SKILLS_SRC / f"{name}.md").is_file()
+
+
+def test_ci_installs_pytest_into_a_managed_python() -> None:
+    # ubuntu-24.04's system python is externally managed (PEP 668): `pip install --user`
+    # there can be refused, which would turn the whole `tests` job red.
+    text = (ROOT / ".github/workflows/t4-verify.yml").read_text(encoding="utf-8")
+    assert "--user" not in text
+    assert 0 <= text.find("actions/setup-python") < text.find("pip install pytest")
