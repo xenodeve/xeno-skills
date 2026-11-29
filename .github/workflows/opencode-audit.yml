@@ -8,8 +8,8 @@
 # filed by the OpenCode app bot, which opencode-triage skips (bot author), so
 # it enters the normal manual triage flow through the needs-triage label.
 #
-# OpenCode auth: service account "xeno-skills Automation" (OIDC, pinned to repo ID
-# 1286536411, branch main only, permission Models: Request). Runs only from
+# OpenCode auth: service account "<repo> Automation" (OIDC, pinned to
+# this repo's ID, branch main only, permission Models: Request). Runs only from
 # main, so it can be verified only after merge.
 name: OpenCode audit
 
@@ -67,7 +67,7 @@ jobs:
       - name: Run OpenCode
         uses: ./.github/actions/opencode-run
         with:
-          client-id: ${{ vars.OPENCODE_AUTOMATION_CLIENT_ID }}  # "xeno-skills Automation"; a credential ID, not a secret
+          client-id: ${{ vars.OPENCODE_AUTOMATION_CLIENT_ID }}  # "<repo> Automation"; a credential ID, not a secret
           prompt-file: .git/opencode-ctx/prompt.md
           output-file: ${{ runner.temp }}/answer.md
           hard-minutes: '15'
@@ -84,13 +84,15 @@ jobs:
           set -euo pipefail
           answer=$1
           title="OpenCode weekly audit findings"
-          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label ci \
+          # The component label is per repo: .github/opencode/config.json "auditLabel".
+          label=$(jq -er '.auditLabel' .github/opencode/config.json)
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label "$label" \
             --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body-file "$answer"
           else
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" \
-              --label needs-triage --label ci --body-file "$answer"
+              --label needs-triage --label "$label" --body-file "$answer"
           fi
           EOF
           bash .github/opencode/with-app-token.sh bash "$RUNNER_TEMP/file-audit.sh" "$answer"

@@ -4,9 +4,9 @@
 # edit, no web, no GitHub token. It refuses change requests and says that
 # Claude is the developer.
 #
-# issue_comment runs from main      -> service account "xeno-skills Automation".
-# pull_request_review_comment runs as a PR event -> "xeno-skills PR Review".
-# Both: OIDC, pinned to repo ID 1286536411, permission Models: Request. The
+# issue_comment runs from main      -> service account "<repo> Automation".
+# pull_request_review_comment runs as a PR event -> "<repo> PR Review".
+# Both: OIDC, pinned to this repo's ID, permission Models: Request. The
 # client IDs below are credential IDs, not secrets.
 # Note: issue_comment workflows run from the default branch only, so this file
 # takes effect after it is merged.
@@ -63,7 +63,7 @@ jobs:
           # A PR could commit its own `_trusted/`; remove it so cp creates a fresh copy.
           rm -rf _trusted
           [ ! -e _trusted ]
-          if [ -f "$base/actions/opencode-run/action.yml" ] && [ -f "$base/opencode/post.py" ] && [ -f "$base/opencode/app-token.sh" ] && [ -f "$base/opencode/with-app-token.sh" ] && [ -f "$base/opencode/install-skills.sh" ]; then
+          if [ -f "$base/actions/opencode-run/action.yml" ] && [ -f "$base/opencode/post.py" ] && [ -f "$base/opencode/app-token.sh" ] && [ -f "$base/opencode/with-app-token.sh" ] && [ -f "$base/opencode/install-skills.sh" ] && [ -f "$base/opencode/config.json" ]; then
             cp -r "$base" _trusted
           else
             echo "::warning::The base revision has no OpenCode tooling yet (bootstrap); using the PR head copy."
@@ -102,7 +102,7 @@ jobs:
       - name: Run OpenCode
         uses: ./_trusted/actions/opencode-run
         with:
-          # issue_comment -> "xeno-skills Automation" (main); review comment -> "xeno-skills PR Review". Not secrets.
+          # issue_comment -> "<repo> Automation" (main); review comment -> "<repo> PR Review". Not secrets.
           client-id: ${{ github.event_name == 'issue_comment' && vars.OPENCODE_AUTOMATION_CLIENT_ID || vars.OPENCODE_PR_CLIENT_ID }}
           prompt-file: .git/opencode-ctx/prompt.md
           output-file: ${{ runner.temp }}/answer.md

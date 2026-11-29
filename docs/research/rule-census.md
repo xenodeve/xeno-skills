@@ -17,10 +17,10 @@ clink skill's rules govern a delegation that has its own reviewer
 
 | | machine-decidable | needs a trace | undecidable | **total** |
 |---|---|---|---|---|
-| **master** | 44 | 35 | 50 | **129** |
+| **master** | 45 | 35 | 50 | **130** |
 | **native subagent** | 1 | 2 | 1 | **4** |
 | **foreign CLI worker** | 1 | 0 | 0 | **1** |
-| **total** | **46** | **37** | **51** | **134** |
+| **total** | **47** | **37** | **51** | **135** |
 
 **What the foreign row means.** Those rules are listed separately rather than
 folded into undecidable because the distinction is actionable: a foreign trace
@@ -177,6 +177,7 @@ count is therefore a floor, not a total.
 | `t4-project-bootstrap` | `references/governance-docs.md` | machine | master |
 | `t4-project-bootstrap` | `references/guards-layer.md` | machine | master |
 | `t4-project-bootstrap` | `references/hooks-layer.md` | machine | master |
+| `t4-project-bootstrap` | `references/opencode-layer.md` | machine | master |
 | `t4-project-bootstrap` | `references/se-deliverables.md` | machine | master |
 | `t4-project-bootstrap` | `t4-agent-memory` | trace | master |
 | `t4-project-bootstrap` | `t4-dev-workflow` | undecidable | master |

@@ -12,8 +12,8 @@
 # Every script that holds a token runs from the PR's BASE revision (_trusted),
 # never from the PR head, because the repo is public.
 #
-# Model auth: Console service account "xeno-skills PR Review" (OIDC, pinned to repo
-# ID 1286536411, pull_request runs only, permission Models: Request). No repo
+# Model auth: Console service account "<repo> PR Review" (OIDC, pinned to this
+# repo's ID, pull_request runs only, permission Models: Request). No repo
 # secret. See docs/agents/workflow.md -> OpenCode.
 name: OpenCode review
 
@@ -73,7 +73,7 @@ jobs:
           # (cp -r into an existing directory would nest, keeping the PR's files).
           rm -rf _trusted
           [ ! -e _trusted ]
-          if [ -f "$base/actions/opencode-run/action.yml" ] && [ -f "$base/opencode/post.py" ] && [ -f "$base/opencode/app-token.sh" ] && [ -f "$base/opencode/with-app-token.sh" ] && [ -f "$base/opencode/install-skills.sh" ]; then
+          if [ -f "$base/actions/opencode-run/action.yml" ] && [ -f "$base/opencode/post.py" ] && [ -f "$base/opencode/app-token.sh" ] && [ -f "$base/opencode/with-app-token.sh" ] && [ -f "$base/opencode/install-skills.sh" ] && [ -f "$base/opencode/config.json" ]; then
             cp -r "$base" _trusted
           else
             echo "::warning::The base revision has no OpenCode tooling yet (bootstrap); using the PR head copy."
@@ -112,7 +112,7 @@ jobs:
             fi
           done
           # Conditional skills: triggers are computed (and tested) in post.py
-          # `select_skills`, not left to the model.
+          # `select_skills` from the patterns in config.json, not left to the model.
           gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" --name-only > "$ctx/files.txt"
           python3 -I _trusted/opencode/post.py skills "$ctx/files.txt" > "$ctx/skills.json"
           run_skills=$(jq -r '.run | join(", ")' "$ctx/skills.json")
@@ -136,7 +136,7 @@ jobs:
         continue-on-error: true
         uses: ./_trusted/actions/opencode-run
         with:
-          client-id: ${{ vars.OPENCODE_PR_CLIENT_ID }}  # "xeno-skills PR Review"; a credential ID, not a secret
+          client-id: ${{ vars.OPENCODE_PR_CLIENT_ID }}  # "<repo> PR Review"; a credential ID, not a secret
           prompt-file: .git/opencode-ctx/prompt.md
           output-file: ${{ runner.temp }}/answer.md
           idle-minutes: '4'  # stop only after 4 minutes with no event or output

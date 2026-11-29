@@ -6,8 +6,8 @@
 # deterministic check asks for the missing English or Thai part of the body.
 # It never closes issues and never edits the body.
 #
-# OpenCode auth: service account "xeno-skills Automation" (OIDC, pinned to repo ID
-# 1286536411, branch main only, permission Models: Request). `issues` events
+# OpenCode auth: service account "<repo> Automation" (OIDC, pinned to
+# this repo's ID, branch main only, permission Models: Request). `issues` events
 # run from main, so this takes effect after merge.
 name: OpenCode triage
 
@@ -58,7 +58,7 @@ jobs:
       - name: Run OpenCode
         uses: ./.github/actions/opencode-run
         with:
-          client-id: ${{ vars.OPENCODE_AUTOMATION_CLIENT_ID }}  # "xeno-skills Automation"; a credential ID, not a secret
+          client-id: ${{ vars.OPENCODE_AUTOMATION_CLIENT_ID }}  # "<repo> Automation"; a credential ID, not a secret
           prompt-file: .git/opencode-ctx/prompt.md
           output-file: ${{ runner.temp }}/answer.md
           hard-minutes: '7'
