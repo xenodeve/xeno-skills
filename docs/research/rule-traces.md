@@ -16,13 +16,13 @@ not, and a reviewer handed it will invent a verdict.
 
 | State | Count | Meaning |
 |---|---|---|
-| `traced` | 32 | The rule names an order, and the trace states it as observable records |
+| `traced` | 33 | The rule names an order, and the trace states it as observable records |
 | `machine` | 45 | Settled by a script without a transcript |
 | `untraced` | 0 | **Needs a trace; none written yet — work not done, not work impossible** |
 | `out-of-scope` | 55 | **Undecidable from a transcript, marked with its reason** |
 | -- of which reclassified from `trace` | 4 | **Argued one by one, never with the blanket reason** |
 | `foreign` | 1 | Its trace is produced inside a foreign CLI |
-| **total** | **133** | |
+| **total** | **134** | |
 
 **The out-of-scope count is the size of the blind spot, and it is published on
 purpose.** An unmarked gap reads as coverage: a reader who sees traces for most
@@ -30,7 +30,7 @@ rules and nothing for the rest concludes the rest were checked and passed.
 Saying so is the difference between a known limit and a silent one.
 
 **The arithmetic is published so neither half can hide the other.** The census
-classes 36 rules as needing a trace. 32 have one, 4 were read in full, state no
+classes 37 rules as needing a trace. 33 have one, 4 were read in full, state no
 order at all, and were reclassified out of scope with an individual reason, and
 0 are named as owed. `untraced` is the honest half: folding the owed into the
 undecidable would make work-not-done read as work-impossible, which is the same
@@ -72,7 +72,7 @@ cries wolf gets switched off along with its true findings.
 | `t4-afk` | `696e98d5b2ef` | `skills/t4/t4-afk/SKILL.md` |
 | `t4-agent-memory` | `96036e592fea` | `skills/t4/t4-agent-memory/SKILL.md` |
 | `t4-bro` | `e650391fa48d` | `skills/t4/t4-bro/SKILL.md` |
-| `t4-dev-workflow` | `8ef60e388612` | `skills/t4/t4-dev-workflow/SKILL.md` |
+| `t4-dev-workflow` | `5cfa6fcd1130` | `skills/t4/t4-dev-workflow/SKILL.md` |
 | `t4-engineering-records` | `cb5174e5f4f2` | `skills/t4/t4-engineering-records/SKILL.md` |
 | `t4-project-bootstrap` | `31925d889588` | `skills/t4/t4-project-bootstrap/SKILL.md` |
 | `using-t4` | `c849cef49296` | `skills/t4/using-t4/SKILL.md` |
@@ -139,6 +139,7 @@ cries wolf gets switched off along with its true findings.
 | `t4-dev-workflow/898e0aa608f5` | `t4-dev-workflow` | traced | Every occurrence of the thing you're changing | the record for 'Every occurrence of the thing you're changing' is the first of its kind in th… |
 | `t4-dev-workflow/609652c4956a` | `t4-dev-workflow` | traced | Fixing the symptom you saw first. | the record for 'Fixing the symptom you saw first.' appears BEFORE the record for the action i… |
 | `t4-dev-workflow/fcc34760297b` | `t4-dev-workflow` | machine | Hook-enforced rules | settled by a script; no transcript needed |
+| `t4-dev-workflow/e26bd6feb136` | `t4-dev-workflow` | traced | OpenCode merge gate (opt-in, #441) | the record for 'OpenCode merge gate (opt-in, #441)' appears AFTER the action that triggers it |
 | `t4-dev-workflow/d0850e501508` | `t4-dev-workflow` | machine | Opening a PR with no issue. | settled by a script; no transcript needed |
 | `t4-dev-workflow/2f4a4cbb62f2` | `t4-dev-workflow` | machine | PRD → issues → PR | settled by a script; no transcript needed |
 | `t4-dev-workflow/c37d840507a9` | `t4-dev-workflow` | traced | Planning from the first file you opened. | the record for 'Planning from the first file you opened.' appears BEFORE the record for the a… |

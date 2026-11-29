@@ -69,7 +69,8 @@ session in which nothing went wrong.
 
 This repo follows the T4 operating standard. **Re-route at every phase boundary:** a check at task
 start does **not** discharge a later trigger. After writing code → `simplify`; before merge →
-`code-review` + `scrutinize`; touched auth/secrets → `security-review`; done → `verify`. When a task
+`code-review` + `scrutinize` (with `requireOpenCodeReview` on: the OpenCode review loop instead,
+`docs/agents/workflow.md` → Review gates); touched auth/secrets → `security-review`; done → `verify`. When a task
 matches a `t4-*` skill or a companion-ecosystem skill (superpowers, mattpocock, 9arm), invoke it
 before acting — don't work from memory; skills evolve. The non-negotiable rules (evidence before
 verdict, root cause before fix, proof before skipping, PRD → issues → PR, TDD, bilingual tracker)
@@ -157,7 +158,8 @@ contract ที่ ship ออกไปต้องมี `tests/` คอยย�
 ## using-t4 — ค่าเริ่มต้นถาวร (invoke ทุกขอบ phase)
 
 repo นี้ใช้มาตรฐานการทำงาน T4 **Re-route ทุกขอบ phase:** การตรวจตอนเริ่ม task **ไม่ได้** ตัดสิทธิ์
-trigger ที่จะเกิดทีหลัง เขียนโค้ดเสร็จ → `simplify`; ก่อน merge → `code-review` + `scrutinize`;
+trigger ที่จะเกิดทีหลัง เขียนโค้ดเสร็จ → `simplify`; ก่อน merge → `code-review` + `scrutinize`
+(ถ้าเปิด `requireOpenCodeReview`: ใช้ loop review ของ OpenCode แทน ดู `docs/agents/workflow.md` → Review gates);
 แตะ auth/secrets → `security-review`; เสร็จ → `verify` เมื่อ task ตรงกับ skill `t4-*` หรือ
 companion ecosystem (superpowers, mattpocock, 9arm) ให้ invoke ก่อนลงมือ — อย่าทำจากความจำ
 เพราะ skills มีการพัฒนา กฎที่ไม่ negotiable (หลักฐานก่อน verdict, root cause ก่อน fix, proof ก่อน

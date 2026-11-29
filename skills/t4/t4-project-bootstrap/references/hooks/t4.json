@@ -3,5 +3,18 @@
   "verify": "",
   "autoMerge": false,
   "requireGreenCI": false,
-  "note": "Marker that flags this as a T4 repo — the hooks fire only when this file is present, so they never touch a non-T4 repo. Set \"verify\" to a FAST test command (unit+build+lint; leave e2e to CI) to arm the local ship gate: t4-gate RUNS it before `gh pr merge` and blocks on failure. Empty = off; keep it in sync with .github/workflows/t4-verify.yml. Set \"requireGreenCI\" true to also block `gh pr merge` while any server-side check is failing or still pending (`gh pr checks`) — the fallback for repos that can't make checks required in branch protection; see references/ci-cd-layer.md. Set \"autoMerge\" (or \"afk\") true during an unattended run so `gh pr merge` doesn't stop to ask for review confirmation — the verify and CI denies still apply. \"afk\": true additionally lets the gate permit `git reset --hard`/`git clean` for reverting a parked item to green (force-push and `branch -D` stay blocked)."
+  "note": "Marker that flags this as a T4 repo — the hooks fire only when this file is present, so they never touch a non-T4 repo. Set \"verify\" to a FAST test command (unit+build+lint; leave e2e to CI) to arm the local ship gate: t4-gate RUNS it before `gh pr merge` and blocks on failure. Empty = off; keep it in sync with .github/workflows/t4-verify.yml. Set \"requireGreenCI\" true to also block `gh pr merge` while any server-side check is failing or still pending (`gh pr checks`) — the fallback for repos that can't make checks required in branch protection; see references/ci-cd-layer.md. Set \"autoMerge\" (or \"afk\") true during an unattended run so `gh pr merge` doesn't stop to ask for review confirmation — the verify and CI denies still apply. \"afk\": true additionally lets the gate permit `git reset --hard`/`git clean` for reverting a parked item to green (force-push and `branch -D` stay blocked).",
+  "requireOpenCodeReview": false,
+  "opencodeBotLogin": "opencode-agent[bot]",
+  "opencodeMaxRounds": 5,
+  "riskPaths": [
+    ".github/workflows/**",
+    ".github/actions/**",
+    ".github/opencode/**",
+    ".opencode/**",
+    ".claude/**",
+    ".githooks/**",
+    "**/.env*"
+  ],
+  "opencodeNote": "Read by the t4-opencode-gate hook (xeno-skills #441, ported from Slow-Inc/OrionFX #149). Keys: \"requireOpenCodeReview\" (the gate is on if it is true here OR in the default branch's copy, whose settings then win), \"opencodeBotLogin\" (the OpenCode GitHub App bot that posts the review), \"opencodeMaxRounds\" (the review -> fix round cap), \"riskPaths\" (globs: ** spans directories, * stays within one; a PR touching one also needs an independent subagent review). The policy and the procedure are in docs/agents/workflow.md -> Review gates. Off until the repo runs the OpenCode workflows: the bootstrap's OpenCode step sets it to true once the first review has posted (t4-project-bootstrap)."
 }

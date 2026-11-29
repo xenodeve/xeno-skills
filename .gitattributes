@@ -3,6 +3,7 @@
 hooks/t4-session-start   text eol=lf
 hooks/t4-prompt-reminder text eol=lf
 hooks/t4-gate            text eol=lf
+hooks/t4-opencode-gate   text eol=lf
 hooks/run-hook.cmd       text eol=lf
 tests/**/*.sh            text eol=lf
 
@@ -15,6 +16,7 @@ skills/t4/using-t4/SKILL.md  text eol=lf
 skills/t4/t4-project-bootstrap/references/hooks/t4-session-start   text eol=lf
 skills/t4/t4-project-bootstrap/references/hooks/t4-prompt-reminder text eol=lf
 skills/t4/t4-project-bootstrap/references/hooks/t4-gate            text eol=lf
+skills/t4/t4-project-bootstrap/references/hooks/t4-opencode-gate   text eol=lf
 skills/t4/t4-project-bootstrap/references/hooks/run-hook.cmd       text eol=lf
 
 # Guard scripts are executed by git as POSIX sh — CRLF breaks the shebang.

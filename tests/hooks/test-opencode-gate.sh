@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Tests for .claude/hooks/orionfx-opencode-merge-gate (issue #149).
+# Tests for hooks/t4-opencode-gate (xeno-skills #441; ported from owner/repo #149/PR #150).
 # Runs the hook against a fake `gh` on PATH that replays JSON fixtures.
-# Portable: bash + perl (JSON::PP), like the hook. Run: bash tests/hooks/test-orionfx-opencode-merge-gate.sh
+# Portable: bash + perl (JSON::PP), like the hook. Run: bash tests/hooks/test-opencode-gate.sh
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-HOOK="$ROOT/.claude/hooks/orionfx-opencode-merge-gate"
+HOOK="$ROOT/hooks/t4-opencode-gate"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/bin" "$TMP/proj/.claude"
@@ -41,13 +41,34 @@ export CLAUDE_PROJECT_DIR="$TMP/proj"
 
 HEAD=1111111111111111111111111111111111111111
 OLD=2222222222222222222222222222222222222222
-URL=https://github.com/Slow-Inc/OrionFX/pull/7
+URL=https://github.com/owner/repo/pull/7
 OK_BODY='OpenCode review of x (advisory)\n\n- no findings\n\nVerdict: 0 blocker, 0 major'
+
+# The config the cases start from. A fixture, not this repo's own .claude/t4.json, so
+# flipping this repo's switch or editing its riskPaths cannot change what is tested.
+cat > "$TMP/base.json" <<'JSON'
+{
+  "t4": true,
+  "requireOpenCodeReview": true,
+  "opencodeBotLogin": "opencode-agent[bot]",
+  "opencodeMaxRounds": 5,
+  "riskPaths": [
+    "backend/app/risk/**",
+    "**/.env*",
+    ".github/workflows/**",
+    ".github/actions/**",
+    ".github/opencode/**",
+    ".opencode/**",
+    ".claude/**",
+    ".githooks/**"
+  ]
+}
+JSON
 
 set_cfg() {  # $1 = true|false, $2 = bot login
   sed -e "s/\"requireOpenCodeReview\": *[a-z]*/\"requireOpenCodeReview\": $1/" \
       -e "s/\"opencodeBotLogin\": *\"[^\"]*\"/\"opencodeBotLogin\": \"${2:-opencode-agent[bot]}\"/" \
-      "$ROOT/.claude/t4.json" > "$TMP/proj/.claude/t4.json"
+      "$TMP/base.json" > "$TMP/proj/.claude/t4.json"
 }
 
 # rev <id> <commit> [body] [login] [type]: one REST review object.
@@ -161,11 +182,20 @@ reset; set_cfg false; run allow "opt-in off: git merge never calls gh" "git merg
 reset; set_cfg false; run allow "opt-in off: git status never calls gh" "git status"; called "opt-in off, git status: gh never called" ""
 # The switch is not read only from the working tree (#150 review): the default branch's
 # .claude/t4.json counts too, so a local edit or an old worktree cannot turn the gate off.
-on_remote() { cp "$ROOT/.claude/t4.json" "$FIX/remote.json"; perl -0777 -i -pe "s/\"requireOpenCodeReview\": *[a-z]+/\"requireOpenCodeReview\": $1/" "$FIX/remote.json"; }
+on_remote() { cp "$TMP/base.json" "$FIX/remote.json"; perl -0777 -i -pe "s/\"requireOpenCodeReview\": *[a-z]+/\"requireOpenCodeReview\": $1/" "$FIX/remote.json"; }
 reset; set_cfg false; on_remote true; reviews '[]'; run block "local false, default branch true: gated" "$M" "no review by"
-reset; rm "$TMP/proj/.claude/t4.json"; on_remote true; reviews '[]'; run block "no local t4.json, default branch true: gated" "$M" "no review by"
+# Shipped through the plugin, the hook runs in every repo. Without the local
+# .claude/t4.json marker the repo is not a T4 repo, and like every T4 hook it is silent
+# (OrionFX gates here because its hook is repo-local; xeno-skills #441 deviation).
+reset; rm "$TMP/proj/.claude/t4.json"; on_remote true; reviews '[]'; run allow "no local t4.json: not a T4 repo, silent" "$M"
+called "no local t4.json, merge: gh never called" ""
 reset; rm "$TMP/proj/.claude/t4.json"; run allow "no local t4.json: git status is untouched" "git status"; called "no local t4.json, git status: gh never called" ""
-reset; rm "$TMP/proj/.claude/t4.json"; run block "no t4.json anywhere: a merge fails closed" "$M" "contents.*fail closed"
+reset; rm "$TMP/proj/.claude/t4.json"; run allow "no local t4.json: a mention of a merge is untouched" "rg 'pr merge' docs/"
+# A T4 repo whose default branch has no .claude/t4.json yet (its first PR adds it):
+# HTTP 404 means the default branch has not switched the gate on. Any other error
+# still fails closed (the 502 cases below).
+reset; set_cfg false; echo "gh: Not Found (HTTP 404)" > "$FIX/fail.contents"; run allow "local off, no t4.json on the default branch (404): no opinion" "$M"
+reset; echo "gh: Not Found (HTTP 404)" > "$FIX/fail.contents"; reviews '[]'; run block "local on, no t4.json on the default branch (404): local config gates" "$M" "no review by"
 reset; set_cfg false; echo "HTTP 502" > "$FIX/fail.contents"; run block "local off, default branch unreadable: a merge fails closed" "$M" "fail closed"
 reset; on_remote false; reviews '[]'; run block "local true, default branch false: still gated" "$M" "no review by"
 reset; on_remote true; perl -0777 -i -pe 's/"riskPaths": \[.*?\]/"riskPaths": ["nothing\/**"]/s' "$TMP/proj/.claude/t4.json"
@@ -271,8 +301,8 @@ called "quoted value skipped -> PR 12" "^pr view 12 "
 reset; run allow "PR URL" "gh pr merge $URL --merge $MHC"; called "PR URL passed to pr view" "^pr view $URL "
 reset; run block "no selector is refused" "gh pr merge --squash $MHC" "name the PR explicitly"; called "no selector: gh never called" ""
 reset; run block "branch selector is refused" "gh pr merge feature/x $MHC" "name the PR explicitly"
-reset; run allow "--repo flag" "gh pr merge -R Slow-Inc/OrionFX 9 $MHC"; called "--repo passed through" "^pr view 9 --repo Slow-Inc/OrionFX "
-reset; run allow "-R<repo> without a space" "gh pr merge -RSlow-Inc/OrionFX 9 $MHC"; called "-R<repo> passed through" "^pr view 9 --repo Slow-Inc/OrionFX "
+reset; run allow "--repo flag" "gh pr merge -R owner/repo 9 $MHC"; called "--repo passed through" "^pr view 9 --repo owner/repo "
+reset; run allow "-R<repo> without a space" "gh pr merge -Rowner/repo 9 $MHC"; called "-R<repo> passed through" "^pr view 9 --repo owner/repo "
 reset; run block "missing --match-head-commit" "gh pr merge 7 --squash" "add .--match-head-commit"
 reset; run block "--match-head-commit of another commit" "gh pr merge 7 --match-head-commit $OLD" "is not the PR head"
 reset; run allow "--match-head-commit=<sha> form" "gh pr merge 7 --squash --match-head-commit=$HEAD"
@@ -298,8 +328,8 @@ P "command prefix"             "command gh pr merge 7"
 P "env prefix cmd"             "env gh pr merge 7"
 P "backslash-newline"          $'gh pr \\\n merge 7'
 P "escaped letter (probe.sh literal)" $'gh pr \\n merge 7'
-P "gh -R before pr"            "gh -R Slow-Inc/OrionFX pr merge 7"
-P "gh api PUT merge"           "gh api -X PUT repos/Slow-Inc/OrionFX/pulls/7/merge"
+P "gh -R before pr"            "gh -R owner/repo pr merge 7"
+P "gh api PUT merge"           "gh api -X PUT repos/owner/repo/pulls/7/merge"
 P "graphql mergePullRequest"   "gh api graphql -f query='mutation{mergePullRequest(input:{pullRequestId:\"x\"}){clientMutationId}}'"
 P "graphql auto-merge"         "gh api graphql -f query='mutation{enablePullRequestAutoMerge(input:{pullRequestId:\"x\"}){clientMutationId}}'"
 P "alias"                      "gh alias set m 'pr merge' && gh m 7"
@@ -344,7 +374,7 @@ reset; shim "exit code lost, passing merge: still allowed" allow bash -c 'bash "
 if command -v cmd.exe >/dev/null 2>&1; then  # Windows only: the real wrapper
   reset; reviews '[]'
   shim "Windows: through run-hook.cmd, a failing merge is denied" block \
-    env MSYS_NO_PATHCONV=1 cmd.exe /d /c "$(cygpath -w "$ROOT/.claude/hooks/run-hook.cmd")" orionfx-opencode-merge-gate
+    env MSYS_NO_PATHCONV=1 cmd.exe /d /c "$(cygpath -w "$ROOT/hooks/run-hook.cmd")" t4-opencode-gate
 else
   pass=$((pass + 1)); echo "ok   - Windows: run-hook.cmd check skipped (no cmd.exe)"
 fi
@@ -368,8 +398,8 @@ P "backslash inside merge"     'gh pr me\rge 7'
 P "ANSI-C quoted merge"        "gh pr \$'merge' 7"
 P "hex-escaped merge"          "gh pr \$'\\x6derge' 7"
 P "mid-word line continuation" $'gh pr mer\\\nge 7'
-P "flag between pr and merge"  "gh pr -R Slow-Inc/OrionFX merge 7"
-P "--repo= between pr and merge" "gh pr --repo=Slow-Inc/OrionFX merge 7"
+P "flag between pr and merge"  "gh pr -R owner/repo merge 7"
+P "--repo= between pr and merge" "gh pr --repo=owner/repo merge 7"
 P "quoted gh"                  "'gh' pr merge 7"
 P "PowerShell backtick in merge" 'gh pr me`rge 7' PowerShell
 P "variable subcommand"        'gh pr $SUB 7'

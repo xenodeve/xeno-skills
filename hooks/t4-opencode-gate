@@ -1,14 +1,22 @@
 #!/usr/bin/env bash
-# OrionFX merge gate: the OpenCode review at the PR head SHA (issue #149).
+# SYNC: this file must stay BYTE-IDENTICAL to
+#       skills/t4/t4-project-bootstrap/references/hooks/t4-opencode-gate
+#       (tests/hooks/test-bootstrap-sync.sh). Edit here, then copy over -- the bootstrap
+#       ships its own copies so a repo installed without the plugin is self-contained.
+# T4 OpenCode merge gate: the OpenCode review at the PR head SHA (xeno-skills #441).
 #
-# REPO-LOCAL, NOT VENDORED. Every t4-* file in this folder is a copy of xeno-skills;
-# this one is OrionFX's own and is edited here. Upstream design: xenodeve/xeno-skills#441.
+# Ported from Slow-Inc/OrionFX (issue #149, PR #150 at 116845f), where it is the
+# repo-local .claude/hooks/orionfx-opencode-merge-gate. Two deviations, because this
+# copy ships to every repo through the plugin: no local .claude/t4.json marker = not a
+# T4 repo = silent, like every T4 hook; and an HTTP 404 for the default branch's
+# .claude/t4.json means that branch has not switched the gate on (a T4 repo's first PR).
 #
 # PreToolUse on Bash, PowerShell and Monitor commands, and on GitHub MCP merge tools.
 # Active when "requireOpenCodeReview" is true in the working-tree .claude/t4.json OR in
 # the default branch's copy on GitHub (read with `gh api`; its settings win when it is
 # on). So an uncommitted edit or an old worktree cannot switch the gate off. If the
-# default branch cannot be read when it matters, the command is denied.
+# default branch cannot be read when it matters (any error but a 404), the command is
+# denied.
 # Limit: the hook registration in .claude/settings.json is also working-tree, so this
 # closes the invisible-disable case, not a determined local edit.
 #
@@ -55,7 +63,7 @@
 #      independent-review record, both at the head SHA (bot threads still apply);
 #   4. round cap: when it blocks and OpenCode has reviewed more than "opencodeMaxRounds"
 #      (default 5) distinct commits, the message says stop and ask the owner.
-# "Trusted" = not a bot, author_association OWNER/MEMBER/COLLABORATOR (the repo is public).
+# "Trusted" = not a bot, author_association OWNER/MEMBER/COLLABORATOR (on a public repo anyone can comment).
 # Fail closed: any gh/API error, GraphQL `errors`, a runtime error, an unexpected exit
 # or an exhausted time budget denies. Not covered: `git push` to main, which the GitHub
 # ruleset on main blocks; a human merging on the web.
@@ -69,7 +77,7 @@ set -uo pipefail
 DECIDED=0
 deny() {  # static reasons only; perl builds the JSON for anything dynamic
   DECIDED=1
-  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"OpenCode merge gate (.claude/hooks/orionfx-opencode-merge-gate): %s"}}\n' "$1"
+  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"OpenCode merge gate (t4-opencode-gate): %s"}}\n' "$1"
   exit 0
 }
 on_exit() {
@@ -84,26 +92,28 @@ IFS= read -r -d '' input || true
 
 # The working-tree switch is only half of it: perl also reads the DEFAULT BRANCH's
 # .claude/t4.json from GitHub when it matters, and the gate is on if either says true
-# (a local edit or an old worktree cannot turn it off -- #150 review).
+# (a local edit or an old worktree cannot turn it off -- OrionFX #150 review).
 cfg="${CLAUDE_PROJECT_DIR:-.}/.claude/t4.json"
+# No marker: not a T4 repo, and the plugin runs this hook in every repo. Silent.
+[ -f "$cfg" ] || exit 0
 cfg_txt=""
-[ -f "$cfg" ] && { IFS= read -r -d '' cfg_txt < "$cfg" || true; }
-ORIONFX_LOCAL_ON=false
-[[ "$cfg_txt" =~ \"requireOpenCodeReview\"[[:space:]]*:[[:space:]]*true ]] && ORIONFX_LOCAL_ON=true
+IFS= read -r -d '' cfg_txt < "$cfg" || true
+T4OC_LOCAL_ON=false
+[[ "$cfg_txt" =~ \"requireOpenCodeReview\"[[:space:]]*:[[:space:]]*true ]] && T4OC_LOCAL_ON=true
 
 if ! command -v perl >/dev/null 2>&1; then
   # Without perl nothing can be checked, not even the default branch. Locally off:
   # no opinion (documented limit). Locally on: deny.
-  [ "$ORIONFX_LOCAL_ON" = true ] || exit 0
+  [ "$T4OC_LOCAL_ON" = true ] || exit 0
   deny "perl is not available, so the command cannot be checked. Blocking (fail closed)."
 fi
-ORIONFX_GH="$(command -v gh 2>/dev/null || true)"
-if [ -z "$ORIONFX_GH" ]; then
+T4OC_GH="$(command -v gh 2>/dev/null || true)"
+if [ -z "$T4OC_GH" ]; then
   for c in "/c/Program Files/GitHub CLI/gh" "/c/Program Files/GitHub CLI/gh.exe"; do
-    [ -x "$c" ] && { ORIONFX_GH="$c"; break; }
+    [ -x "$c" ] && { T4OC_GH="$c"; break; }
   done
 fi
-export ORIONFX_GH ORIONFX_CFG="$cfg" ORIONFX_LOCAL_ON
+export T4OC_GH T4OC_CFG="$cfg" T4OC_LOCAL_ON
 out="$(printf '%s' "$input" | perl -x "$0")"
 rc=$?
 [ "$rc" = 0 ] || deny "internal error (the checker exited with $rc). Blocking (fail closed)."
@@ -126,7 +136,7 @@ use MIME::Base64 qw(decode_base64);
 my $JSON = JSON::PP->new->allow_nonref;
 my $T0 = time;
 my $BUDGET = 100;   # seconds for all gh calls; the hook's settings.json timeout is 150
-my $GH = $ENV{ORIONFX_GH} // '';
+my $GH = $ENV{T4OC_GH} // '';
 # GNU coreutils `timeout` only: Windows timeout.exe and BSD timeout take other arguments,
 # and wrapping gh in one of those would make every call fail.
 my $HAS_TIMEOUT;
@@ -139,14 +149,14 @@ chdir $ENV{CLAUDE_PROJECT_DIR} if defined $ENV{CLAUDE_PROJECT_DIR} && -d $ENV{CL
 # "requireOpenCodeReview": true; when the default branch says so, ITS settings (bot,
 # riskPaths, cap) are used. The default branch is read lazily -- only before a deny or
 # the first gh call -- so with the switch off locally, ordinary commands cost nothing.
-my $LOCAL_ON = ($ENV{ORIONFX_LOCAL_ON} // '') eq 'true';
+my $LOCAL_ON = ($ENV{T4OC_LOCAL_ON} // '') eq 'true';
 my ($cfg, $resolved) = (undef, 0);
 
 # One deny object on stdout, exit 0 (see the header: the exit code can be lost).
 sub deny_json {
     print JSON::PP->new->ascii->canonical->encode({ hookSpecificOutput => {
         hookEventName => 'PreToolUse', permissionDecision => 'deny',
-        permissionDecisionReason => "OpenCode merge gate (.claude/hooks/orionfx-opencode-merge-gate): $_[0]" } });
+        permissionDecisionReason => "OpenCode merge gate (t4-opencode-gate): $_[0]" } });
     exit 0;
 }
 sub block {
@@ -159,14 +169,22 @@ sub is_on { my $v = H($_[0])->{requireOpenCodeReview}; JSON::PP::is_bool($v) && 
 
 sub resolve_cfg {
     $resolved = 1;   # first: a deny raised while fetching must not recurse here
-    my $f = gh_json('api', 'repos/{owner}/{repo}/contents/.claude/t4.json');
-    my $remote = eval { $JSON->decode(decode_base64($f->{content} // '')) };
+    # HTTP 404: the default branch has no .claude/t4.json yet (a T4 repo's first PR
+    # adds it), so it has not switched the gate on. Any other failure denies.
+    my ($o, $rc, $e) = gh_run('api', 'repos/{owner}/{repo}/contents/.claude/t4.json');
+    my $remote;
+    if ($rc != 0 && $e =~ /\bHTTP 404\b/) { $remote = {} }
+    else {
+        gh_fail("api repos/{owner}/{repo}/contents/.claude/t4.json", $rc, $e) if $rc != 0;
+        my $f = eval { $JSON->decode($o) };
+        $remote = eval { $JSON->decode(decode_base64(H($f)->{content} // '')) };
+    }
     deny_json("could not parse the default branch's .claude/t4.json, so the gate cannot tell whether it is on. "
         . "Blocking (fail closed).") unless ref $remote eq 'HASH';
     if (is_on($remote)) { $cfg = $remote; return }
     exit 0 unless $LOCAL_ON;
-    $cfg = eval { open my $fh, '<', $ENV{ORIONFX_CFG} or die; local $/; $JSON->decode(<$fh>) };
-    deny_json("could not parse $ENV{ORIONFX_CFG}.") unless ref $cfg eq 'HASH';
+    $cfg = eval { open my $fh, '<', $ENV{T4OC_CFG} or die; local $/; $JSON->decode(<$fh>) };
+    deny_json("could not parse $ENV{T4OC_CFG}.") unless ref $cfg eq 'HASH';
 }
 
 my $raw = do { local $/; <STDIN> };
@@ -465,10 +483,13 @@ sub glob_re {
 my @risk_re = map { glob_re($_) } @$risk;
 
 # --- gh ($GH and has_timeout are set at the top: resolve_cfg calls gh early) ---------
-sub gh {
+sub gh_label { join ' ', map { /^query=/ ? 'query=...' : $_ } @_ }
+# Run gh; return (stdout, exit code, stderr). Only a missing gh, a spent budget or a
+# failed fork deny here: the caller decides what a non-zero exit means.
+sub gh_run {
     my (@args) = @_;
     block('gh (GitHub CLI) was not found, so the review state cannot be checked.') unless $GH ne '';
-    my $label = join ' ', map { /^query=/ ? 'query=...' : $_ } @args;
+    my $label = gh_label(@args);
     my $left = $T0 + $BUDGET - time;
     block("time budget used up before `gh $label`. Blocking (fail closed); retry the merge.") if $left < 5;
     my ($efh) = tempfile(UNLINK => 1);
@@ -479,12 +500,21 @@ sub gh {
     my $o = do { local $/; <$out> } // '';
     close $out;
     my $rc = $? >> 8;
+    my $e = '';
     if ($rc != 0) {
         seek $efh, 0, 0;
-        my $e = do { local $/; <$efh> } // '';
+        $e = do { local $/; <$efh> } // '';
         $e =~ s/\s+$//;
-        block("`gh $label` failed (exit $rc), so the review state is unknown. Blocking (fail closed).\n$e");
     }
+    return ($o, $rc, $e);
+}
+sub gh_fail {
+    my ($label, $rc, $e) = @_;
+    block("`gh $label` failed (exit $rc), so the review state is unknown. Blocking (fail closed).\n$e");
+}
+sub gh {
+    my ($o, $rc, $e) = gh_run(@_);
+    gh_fail(gh_label(@_), $rc, $e) if $rc != 0;
     return $o;
 }
 

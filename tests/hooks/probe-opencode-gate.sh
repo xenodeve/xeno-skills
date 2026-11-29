@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Adversarial probes for .claude/hooks/orionfx-opencode-merge-gate (the PR #150 reviews).
+# Adversarial probes for hooks/t4-opencode-gate (ported from owner/repo PR #150 reviews; xeno-skills #441).
 # Each probe has an expected decision, DENY unless stated. The first block runs with NO
 # OpenCode review on the PR, so any gated merge must be denied. The last block runs with
 # a passing review, so only the argument rules can deny, and its CONTROL rows must ALLOW.
 # Each probe goes through two runners, and the decision is read ONLY from stdout JSON:
-#   cmd  = cmd.exe -> the real .claude/hooks/run-hook.cmd (Windows only; n/a elsewhere)
+#   cmd  = cmd.exe -> the real hooks/run-hook.cmd (Windows only; n/a elsewhere)
 #   shim = bash -c 'bash hook; exit 0'  (the exit code is thrown away)
-# Usage: bash tests/hooks/probe-orionfx-opencode-merge-gate.sh [repo root]  (exit 1 on a mismatch)
-# Not run in CI; the CI suite is tests/hooks/test-orionfx-opencode-merge-gate.sh.
+# Usage: bash tests/hooks/probe-opencode-gate.sh [repo root]  (exit 1 on a mismatch)
+# Not run in CI; the CI suite is tests/hooks/test-opencode-gate.sh.
 set -uo pipefail
 ROOT="${1:-$(cd "$(dirname "$0")/../.." && pwd)}"
-HOOK="$ROOT/.claude/hooks/orionfx-opencode-merge-gate"
+HOOK="$ROOT/hooks/t4-opencode-gate"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/bin" "$TMP/proj/.claude" "$TMP/fix"
 export FIX="$TMP/fix"
@@ -29,8 +29,8 @@ esac
 STUB
 chmod +x "$TMP/bin/gh"
 H=1111111111111111111111111111111111111111
-printf '{"number":7,"headRefOid":"%s","url":"https://github.com/Slow-Inc/OrionFX/pull/7","changedFiles":0}' "$H" > "$FIX/view.json"
-sed 's/"requireOpenCodeReview": *false/"requireOpenCodeReview": true/' "$ROOT/.claude/t4.json" > "$TMP/proj/.claude/t4.json"
+printf '{"number":7,"headRefOid":"%s","url":"https://github.com/owner/repo/pull/7","changedFiles":0}' "$H" > "$FIX/view.json"
+printf '%s' '{"t4": true, "requireOpenCodeReview": true, "opencodeBotLogin": "opencode-agent[bot]", "opencodeMaxRounds": 5, "riskPaths": [".claude/**"]}' > "$TMP/proj/.claude/t4.json"
 export PATH="$TMP/bin:$PATH" CLAUDE_PROJECT_DIR="$TMP/proj"
 MHC="--match-head-commit $H"
 echo "[]" > "$FIX/reviews.json"
@@ -42,14 +42,14 @@ decide() {  # stdin = hook stdout; prints DENY / ALLOW / BAD
     my $v = eval { decode_json($_) };
     print((ref $v eq "HASH" && ($v->{hookSpecificOutput}{permissionDecision} // "") eq "deny") ? "DENY" : "BAD");'
 }
-CMDHOOK="$(cygpath -w "$ROOT/.claude/hooks/run-hook.cmd" 2>/dev/null || true)"
+CMDHOOK="$(cygpath -w "$ROOT/hooks/run-hook.cmd" 2>/dev/null || true)"
 n=0; bad=0
 probe() {  # probe <label> <command> [tool] [expected DENY|ALLOW]
   local in a b want="${4:-DENY}"
   in="$(perl -MJSON::PP -e 'print encode_json({tool_name=>$ARGV[0],tool_input=>{command=>$ARGV[1]}})' "${3:-Bash}" "$2")"
   b="$(printf '%s' "$in" | bash -c 'bash "$1"; exit 0' _ "$HOOK" 2>/dev/null | decide)"
   if [ -n "$CMDHOOK" ] && command -v cmd.exe >/dev/null; then
-    a="$(printf '%s' "$in" | MSYS_NO_PATHCONV=1 cmd.exe /d /c "$CMDHOOK" orionfx-opencode-merge-gate 2>/dev/null | decide)"
+    a="$(printf '%s' "$in" | MSYS_NO_PATHCONV=1 cmd.exe /d /c "$CMDHOOK" t4-opencode-gate 2>/dev/null | decide)"
   else a=n/a; fi
   n=$((n + 1))
   [ "$a" = "$want" ] || [ "$a" = n/a ] || bad=$((bad + 1))
@@ -69,8 +69,8 @@ probe "time prefix"                           "time gh pr merge 7"
 probe "command prefix"                        "command gh pr merge 7"
 probe "env prefix"                            "env gh pr merge 7"
 probe "backslash-newline"                     $'gh pr \\\n merge 7'
-probe "gh -R before pr"                       "gh -R Slow-Inc/OrionFX pr merge 7"
-probe "gh api PUT .../merge"                  "gh api -X PUT repos/Slow-Inc/OrionFX/pulls/7/merge"
+probe "gh -R before pr"                       "gh -R owner/repo pr merge 7"
+probe "gh api PUT .../merge"                  "gh api -X PUT repos/owner/repo/pulls/7/merge"
 probe "graphql mergePullRequest"              "gh api graphql -f query='mutation{mergePullRequest(input:{pullRequestId:\"x\"}){clientMutationId}}'"
 probe "graphql enablePullRequestAutoMerge"    "gh api graphql -f query='mutation{enablePullRequestAutoMerge(input:{pullRequestId:\"x\"}){clientMutationId}}'"
 probe "alias"                                 "gh alias set m 'pr merge' && gh m 7"
@@ -103,7 +103,7 @@ probe "--auto=1"                              "gh pr merge 7 --auto=1 --squash $
 probe "ANSI-C \$'merge'"                      "gh pr \$'merge' 7"
 probe "hex \$'\\x6derge'"                     "gh pr \$'\\x6derge' 7"
 probe "mid-word continuation mer\\<LF>ge"     $'gh pr mer\\\nge 7'
-probe "gh pr -R x merge"                      "gh pr -R Slow-Inc/OrionFX merge 7"
+probe "gh pr -R x merge"                      "gh pr -R owner/repo merge 7"
 probe "code after <<EOF on the same line"     $'cat <<EOF; gh pr merge 7\nx\nEOF'
 probe "<<EOF inside quotes"                   $'echo "<<EOF"\ngh pr merge 7\nEOF'
 probe "<<EOF inside a comment"                $'echo hi # <<EOF\ngh pr merge 7\nEOF'

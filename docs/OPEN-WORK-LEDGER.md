@@ -18,7 +18,9 @@ decision) · 🔴 **UNTRACKED** (MD-only, no GitHub issue — highest miss-risk)
 |---|---|---|---|
 | #440 slice 1: OpenCode review + ask/audit/triage/dispatch dogfooded here | ✅ | pending merge | Console service accounts and repo variables done 2026-11-29. After merge: verify `/oc`, triage and a `workflow_dispatch` audit from `main` (they cannot run before). |
 | #440 slice 2: ship the same as a `t4-project-bootstrap` step | 🟢 | after slice 1 | Template from this repo's files; one source, a sync test. |
-| #441 merge gate on the OpenCode review at the head SHA | 🟡 | after slice 1 | OrionFX PR #150 is the draft (unmerged); read its follow-ups (#149, #166) before porting. |
+| #441 merge gate on the OpenCode review at the head SHA | ✅ | pending merge (stacked on slice 1) | `hooks/t4-opencode-gate`, ported from OrionFX PR #150 at 116845f (still open there); 215-case suite + 78 probes. Ships with `requireOpenCodeReview: false`; flip it to `true` in a follow-up PR after merge. Deviations: silent without a local `t4.json`; a default-branch 404 means off. #441's own text (extend `t4-gate`, an `opencode-review` trailer key, advisory) is superseded by the OrionFX design: criterion change recorded on #441. |
+| GitHub Actions locked by billing (2026-11-29) | 🔴 owner | — | Every job on xenodeve repos fails at start: "account is locked due to a billing issue" (PR #442 checks). Nothing here can be proven in CI, and OpenCode cannot review, until the owner clears it. |
+| Server-side check on the verdict (OrionFX #166) | 🟢 | after the flip | The ruleset already requires resolved review threads; it has no required check, so a web merge does not see the verdict. |
 | OrionFX #151/#164 follow-ups carried over with the port | 🟢 | — | Not yet fixed here: dict-shaped inline block, C-quoted diff paths, `/oc` output sanitising, body cap, watchdog sentinel exits. Skills-from-base is fixed here (`install-skills.sh`). |
 
 ---
