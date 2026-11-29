@@ -65,6 +65,10 @@ With claude-in-chrome (load the browser tools first; `tabs_context_mcp`, then a 
    | Permissions | **Models · Request** only |
    | Allowed IPs | blank (runner IPs vary) |
 
+   **A private repo is not visible to the Console:** it shows *"Private or not found; pinned to
+   owner ID …"* and offers **Pin repository ID**. Check the owner ID (`gh api users/<owner> -q
+   .id`), click **Pin repository ID** and enter the repo ID from step 0; otherwise the account is
+   pinned to the owner only, and any repo of that owner could use it.
 3. Create the automation account the same way: Name `<repo> Automation`, Runs from **Branch**
    `main`.
 4. Check that the repo ID each account shows equals the one from step 0, then read each
@@ -72,7 +76,7 @@ With claude-in-chrome (load the browser tools first; `tabs_context_mcp`, then a 
    events present the OIDC subject `repo:<owner>/<repo>:pull_request`, while `schedule`,
    `issue_comment`, `issues` and `workflow_dispatch` present `ref:refs/heads/main`.
 
-The Console's layout is what it was on 2026-11-29; if a label has moved, find it by its meaning
+Proven on 2026-11-30 on a private scratch repo (`xenodeve/opencode-setup-test`): both accounts created this way, then step 3 exited 0. The Console's layout is what it was then; if a label has moved, find it by its meaning
 and say so in the report. If the browser tools fail twice, hand the table above to the developer.
 
 ### 3. Install the files and set the variables (one command)
