@@ -52,7 +52,11 @@ Every job runs the shared action `.github/actions/opencode-run`:
    `.opencode/skills/<name>/SKILL.md` (`install-skills.sh`). They are not stored as `SKILL.md`
    because the `npx skills` installer scans the whole tree and would ship them to every user
    (measured: 74 → 82 skills). The copy next to the action is used, so on PR events the skills
-   come from the **base** revision and a PR cannot rewrite its own reviewer.
+   come from the **base** revision. Before installing, it deletes everything a PR could use to
+   reach the reviewer through OpenCode's own loading: all of `.opencode/` (skills, the singular
+   `skill/` that opencode-ai 1.19.6 also reads, plugins, agents, commands), `.claude/skills`,
+   `.agents/skills`, and `opencode.json` / `opencode.jsonc`, whose `skills.paths` are scanned
+   last and would win on a duplicate name.
 3. **Sign in and run in one step.** The job's GitHub OIDC token is exchanged for a 1-hour
    OpenCode key (no repo secret); the key lives only in that step's process env. The CLI runs
    with a deny-by-default tool policy: `read`, `glob`, `grep`, `list` in the checkout plus the
@@ -325,8 +329,11 @@ review ของ PR เป็น **ด่านก่อน merge** เมื่
 2. **ติดตั้ง skill ของ reviewer** จาก `.github/opencode/skills/<name>.md` ไปไว้ที่
    `.opencode/skills/<name>/SKILL.md` (`install-skills.sh`) ไม่เก็บเป็น `SKILL.md` ตั้งแต่แรก
    เพราะ installer ของ `npx skills` ไล่ทั้ง tree และจะติดตั้งไปให้ผู้ใช้ทุกคน (วัดได้: 74 → 82 skill)
-   ใช้สำเนาที่อยู่ข้าง action ดังนั้นบน event ของ PR skill จะมาจาก revision **base** และ PR
-   แก้ reviewer ของตัวเองไม่ได้
+   ใช้สำเนาที่อยู่ข้าง action ดังนั้นบน event ของ PR skill จะมาจาก revision **base** ก่อนติดตั้งจะลบ
+   ทุกอย่างที่ PR ใช้เข้าถึง reviewer ผ่านการโหลดของ OpenCode เองได้ ได้แก่ `.opencode/` ทั้งหมด (skills,
+   `skill/` แบบเอกพจน์ที่ opencode-ai 1.19.6 ก็อ่านด้วย, plugin, agent, command), `.claude/skills`,
+   `.agents/skills` และ `opencode.json` / `opencode.jsonc` ซึ่ง `skills.paths` ในนั้นถูกอ่านเป็นลำดับ
+   สุดท้ายและจะชนะเมื่อชื่อซ้ำ
 3. **Sign in และรันใน step เดียว** แลก OIDC token ของ GitHub job เป็น key ของ OpenCode อายุ 1
    ชั่วโมง (ไม่มี repo secret) key อยู่แค่ใน process env ของ step นั้น CLI รันด้วย tool policy แบบ
    ปฏิเสธเป็นค่าเริ่มต้น: `read`, `glob`, `grep`, `list` ใน checkout บวก tool `skill` ไม่มี bash,

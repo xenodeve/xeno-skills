@@ -12,7 +12,7 @@ Run this skill only when the diff touches at least one of these paths:
 - `.github/**`, `.claude/**`
 - `.githooks/**` and the T4 hooks under `.claude/hooks/`: the gate this repo runs, so a weakness here lets every later PR through.
 - the extra security paths in `.github/opencode/config.json` (auth, payment, secrets code), when the repo lists any.
-- `.opencode/**`: the reviewer's own skills. A PR that weakens them can hide its own defects, so check that no skill was loosened to suppress findings.
+- `.github/opencode/**`: the reviewer's own skills (`skills/*.md`), `install-skills.sh` and `config.json`. A PR that weakens them can hide its own defects, so check that no skill was loosened to suppress findings and no trigger pattern was narrowed. `.opencode/**` and `opencode.json` are deleted before each run, so a PR adding them is suspicious too.
 
 Otherwise skip it with the reason "no security paths touched".
 

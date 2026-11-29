@@ -11,7 +11,8 @@ Run this skill only when the diff touches at least one of these paths:
 - `.env*`
 - `.github/**`, `.claude/**`
 - `hooks/**`, `.githooks/**`, and their shipped copies under `skills/t4/t4-project-bootstrap/references/hooks/` and `references/guards/`. These are the gate every T4 repo installs, so a weakness here ships to every repo.
-- `.opencode/**`: the reviewer's own skills. A PR that weakens them can hide its own defects, so check that no skill was loosened to suppress findings.
+- `.github/opencode/**`: the reviewer's own skills (`skills/*.md`), `install-skills.sh` and `config.json`. A PR that weakens them can hide its own defects, so check that no skill was loosened to suppress findings and no trigger pattern was narrowed. `.opencode/**` and `opencode.json` are deleted before each run, so a PR adding them is suspicious too.
+- `skills/t4/t4-project-bootstrap/references/opencode/**`: the same tooling as shipped to every repo the bootstrap sets up.
 
 Otherwise skip it with the reason "no security paths touched".
 

@@ -9,7 +9,7 @@ The OpenCode workflows (`.github/workflows/opencode-*.yml`, via `.github/actions
 | `code-review` | Every PR review |
 | `scrutinize` | Every PR review |
 | `simplify` (applies `karpathy-guidelines`) | Every PR review |
-| `security-review` | When the diff touches `.env*`, `.github/`, `.claude/`, `.opencode/`, `hooks/`, `.githooks/`, or the bootstrap `references/hooks/` or `references/guards/` |
+| `security-review` | When the diff touches `.env*`, `.github/`, `.claude/`, `.opencode/`, `hooks/`, `.githooks/`, or the bootstrap `references/hooks/`, `references/guards/` or `references/opencode/` (the patterns are in `../config.json`) |
 | `test-quality` | When the diff changes code (`hooks/`, `.githooks/`, `scripts/`, `tests/`, the bootstrap hook and guard copies, or any `.py`, `.sh`, `.js`, `.ts` file) |
 | `skill-contract` | When the diff changes `skills/` |
 | `t4-gates` | Every PR review (last) |
