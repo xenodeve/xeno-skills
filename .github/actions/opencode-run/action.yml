@@ -63,6 +63,15 @@ runs:
           exit 1
         }
         "${scrub[@]}" opencode --version
+    # The reviewer skills come from the tree this action itself was loaded from
+    # (the base revision when the caller uses _trusted/), never from the checkout.
+    - name: Install reviewer skills
+      shell: bash
+      run: |
+        bash "$GITHUB_ACTION_PATH/../../opencode/install-skills.sh" "$GITHUB_ACTION_PATH/../../opencode/skills" || {
+          echo "config: the reviewer skills could not be installed" > "$RUNNER_TEMP/opencode-cause"
+          exit 1
+        }
     # Sign in and run in ONE step: the 1-hour key lives only in this step's
     # process env (never GITHUB_ENV), so no later step ever sees it.
     - name: Sign in to OpenCode and run

@@ -1,23 +1,23 @@
 ---
 name: security-review
-description: OrionFX security review of a PR diff. Run only when the diff touches security paths (secrets/config, API auth, .github/, .claude/, .githooks/, .opencode/). Reports high-confidence, exploitable issues only.
+description: xeno-skills security review of a PR diff. Run only when the diff touches security paths (.env, .github/, .claude/, .opencode/, the gate and guard scripts in hooks/, .githooks/ and their bootstrap copies). Reports high-confidence, exploitable issues only.
 ---
 
-# security-review (OrionFX)
+# security-review (xeno-skills)
 
 ## Trigger
 
 Run this skill only when the diff touches at least one of these paths:
-- `.env*`, `backend/app/core/secrets.py`, `backend/app/core/config.py`
-- `backend/app/api/auth.py`
-- `.github/**`, `.claude/**`, `.githooks/**`
+- `.env*`
+- `.github/**`, `.claude/**`
+- `hooks/**`, `.githooks/**`, and their shipped copies under `skills/t4/t4-project-bootstrap/references/hooks/` and `references/guards/`. These are the gate every T4 repo installs, so a weakness here ships to every repo.
 - `.opencode/**`: the reviewer's own skills. A PR that weakens them can hide its own defects, so check that no skill was loosened to suppress findings.
 
 Otherwise skip it with the reason "no security paths touched".
 
 ## Look for (high confidence only)
 
-- **Secrets in the diff:** keys, tokens, passwords, broker or account credentials, and real account data. Credential IDs that only work with OIDC are not secrets.
+- **Secrets in the diff:** keys, tokens and passwords. Credential IDs that only work with OIDC (the OpenCode `sk_…` client IDs, stored as repo variables) are not secrets.
 - **Workflows:**
   - `pull_request_target`, or `workflow_run` that checks out PR code;
   - untrusted event text (titles, bodies, comments, branch names) interpolated with `${{ }}` directly into `run:`;
@@ -25,15 +25,18 @@ Otherwise skip it with the reason "no security paths touched".
   - secrets or tokens reachable by fork PRs;
   - third-party actions not pinned by full SHA;
   - a token held by a script that a PR can change.
-- **Auth:** bypasses in `backend/app/api/auth.py`, missing checks on new endpoints, and session or cookie flags.
-- **Hooks and guards:** changes in `.claude/` or `.githooks/` that weaken a gate, for example skipping the issue reference, the `T4-Gates:` trailer or the dangerous-git block.
+- **Hooks and guards:** a change that weakens a gate, for example:
+  - an error path that now allows instead of denies;
+  - a command form that now slips past the match (quoting, `$(…)`, an alias, an MCP tool);
+  - skipping the issue reference, the `T4-Gates:` trailer, the verify run or the dangerous-git block;
+  - a root `hooks/` script and its bootstrap copy that now differ.
 
 Report a finding only with a concrete attack path, stating who the attacker is, what they control and what they gain. Do not report DoS, missing hardening, or theoretical issues.
 
 ## Output section
 
 ```
-### security-review: secrets / workflows / auth / hooks
+### security-review: secrets / workflows / hooks
 - [severity] path:line — issue — attack path — fix
 ```
 

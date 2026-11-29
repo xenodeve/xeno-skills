@@ -20,19 +20,8 @@ import sys
 from pathlib import Path
 
 INLINE_RE = re.compile(r"```json opencode-inline\s*\n(.*?)\n```", re.S)
-COMPONENTS = {
-    "M01-dashboard",
-    "M02-market-data",
-    "M03-llm-news",
-    "M04-prediction",
-    "M05-decision",
-    "M06-risk-execution",
-    "M07-learning-memory",
-    "M08-system-core",
-    "X01-integration",
-    "X02-validation",
-    "repo-ops",
-}
+# Component labels, as docs/agents/triage-labels.md states them (a test compares the two).
+COMPONENTS = {"t4", "hooks", "multi-agent", "ci", "research"}
 # wontfix is a maintainer decision; the bot never applies it.
 ROLES = {"needs-triage", "needs-info", "ready-for-agent", "ready-for-human"}
 MAX_INLINE = 15
@@ -302,11 +291,11 @@ def triage(answer_path: str, repo: str, issue: str, body_path: str, existing_csv
     return 0
 
 
-SECURITY_PATHS = re.compile(
-    r"^(\.env|backend/app/core/(secrets|config)\.py|backend/app/api/auth\.py"
-    r"|\.github/|\.claude/|\.githooks/|\.opencode/)"
-)
-CODE_PATHS = re.compile(r"(\.py|\.ts|\.tsx)$|^(backend|frontend/src|scripts|migrations)/")
+# The gate and guard scripts are this repo's security boundary, in both delivery paths.
+BOUNDARY = r"hooks/|\.githooks/|skills/t4/t4-project-bootstrap/references/(hooks|guards)/"
+SECURITY_PATHS = re.compile(rf"^(\.env|\.github/|\.claude/|\.opencode/|{BOUNDARY})")
+CODE_PATHS = re.compile(rf"(\.py|\.sh|\.js|\.ts)$|^(scripts/|tests/|{BOUNDARY})")
+SKILL_PATHS = re.compile(r"^skills/")
 
 
 def select_skills(files: list[str]) -> tuple[list[str], list[str]]:
@@ -316,7 +305,7 @@ def select_skills(files: list[str]) -> tuple[list[str], list[str]]:
     conditional = (
         ("security-review", SECURITY_PATHS, "no security paths touched"),
         ("test-quality", CODE_PATHS, "no code changes"),
-        ("ui-audit", re.compile(r"^frontend/"), "no frontend changes"),
+        ("skill-contract", SKILL_PATHS, "no skill changes"),
     )
     for skill, pattern, reason in conditional:
         if any(pattern.search(f) for f in files):
