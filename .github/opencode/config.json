@@ -1,0 +1,27 @@
+{
+  "components": [
+    "t4",
+    "hooks",
+    "multi-agent",
+    "ci",
+    "research"
+  ],
+  "auditLabel": "ci",
+  "conditionalSkills": [
+    {
+      "skill": "security-review",
+      "paths": "^(\\.env|\\.github/|\\.claude/|\\.opencode/|hooks/|\\.githooks/|skills/t4/t4-project-bootstrap/references/(hooks|guards)/|skills/t4/t4-project-bootstrap/references/opencode/)",
+      "skip": "no security paths touched"
+    },
+    {
+      "skill": "test-quality",
+      "paths": "(\\.py|\\.sh|\\.js|\\.ts)$|^(scripts/|tests/|hooks/|\\.githooks/|skills/t4/t4-project-bootstrap/references/(hooks|guards)/)",
+      "skip": "no code changes"
+    },
+    {
+      "skill": "skill-contract",
+      "paths": "^skills/",
+      "skip": "no skill changes"
+    }
+  ]
+}

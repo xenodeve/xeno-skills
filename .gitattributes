@@ -54,3 +54,7 @@ skills/qwen38/using-qwen38/hooks/*                 text eol=lf
 # coverage loop in tests/skills/test-qwen38-claude-code.sh greps for "`Agent`" and fails all
 # 31 tools -- which is how main came to be red on Windows the day #361 merged (#362).
 skills/qwen38/qwen38-claude-code/harness-tools.txt  text eol=lf
+
+# The OpenCode bundle the bootstrap copies into a new repo: its scripts run under bash and
+# its workflows are byte-compared with this repo's (tests/skills/test-opencode-bundle.sh).
+skills/t4/t4-project-bootstrap/references/opencode/**  text eol=lf

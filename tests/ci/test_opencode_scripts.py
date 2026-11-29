@@ -1623,3 +1623,61 @@ def test_vendored_karpathy_guidelines_is_this_repos_own_copy() -> None:
 
     ours = read(ROOT / "skills/karpathy-guidelines/SKILL.md")
     assert read(SKILLS_SRC / "karpathy-guidelines.md") == ours
+
+
+# --- per-repo settings live in one file (#440 slice 2) -------------------------------------
+# The tooling ships to every repo through the bootstrap, byte for byte; what differs per
+# repo (component labels, the audit label, which paths trigger which reviewer skill) is
+# read from .github/opencode/config.json next to post.py -- the base revision's copy on PR
+# events, like the scripts themselves.
+
+CONFIG = ROOT / ".github/opencode/config.json"
+# The shared tooling: everything the bootstrap copies verbatim (derived, not listed).
+GENERIC = sorted(
+    [p for p in (ROOT / ".github/actions/opencode-run").iterdir() if p.is_file()]
+    + [p for p in (ROOT / ".github/opencode").iterdir() if p.is_file() and p.name != "config.json"]
+    + list((ROOT / ".github/workflows").glob("opencode-*.yml"))
+)
+
+
+def test_post_reads_its_settings_from_the_config_next_to_it() -> None:
+    cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+    assert post.CONFIG == cfg
+    assert post.COMPONENTS == set(cfg["components"])
+
+
+def test_skill_selection_follows_the_given_config() -> None:
+    cfg = {"components": [], "auditLabel": "ci",
+           "conditionalSkills": [{"skill": "payments-review", "paths": r"^billing/", "skip": "no billing code"}]}
+    run, skipped = post.select_skills(["billing/charge.py"], cfg)
+    assert run == ["code-review", "scrutinize", "simplify", "payments-review", "t4-gates"] and skipped == []
+    run, skipped = post.select_skills(["README.md"], cfg)
+    assert "payments-review" not in run and skipped == ["payments-review — no billing code"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["", "{", "[]", '{"components": "t4"}', '{"components": [], "auditLabel": "ci"}',
+     '{"components": [], "auditLabel": "ci", "conditionalSkills": [{"skill": "x", "paths": "(", "skip": "y"}]}'],
+)
+def test_a_missing_or_malformed_config_is_refused(tmp_path: Path, text: str) -> None:
+    path = tmp_path / "config.json"
+    if text:
+        path.write_text(text, encoding="utf-8")
+    with pytest.raises(SystemExit, match="config"):
+        post.load_config(path)
+
+
+def test_the_audit_label_comes_from_the_config() -> None:
+    audit = (ROOT / ".github/workflows/opencode-audit.yml").read_text(encoding="utf-8")
+    assert "auditLabel" in audit
+    assert "--label ci" not in audit
+
+
+def test_the_shared_tooling_names_no_repo() -> None:
+    # Byte-identical across repos, so nothing in it may be this repo's own.
+    assert GENERIC, "no shared tooling found"
+    for path in GENERIC:
+        text = path.read_text(encoding="utf-8")
+        for word in ("xeno-skills", "xenodeve", "1286536411"):
+            assert word not in text, f"{path.relative_to(ROOT)} names {word}"

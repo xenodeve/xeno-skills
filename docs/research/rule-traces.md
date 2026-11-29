@@ -17,12 +17,12 @@ not, and a reviewer handed it will invent a verdict.
 | State | Count | Meaning |
 |---|---|---|
 | `traced` | 33 | The rule names an order, and the trace states it as observable records |
-| `machine` | 45 | Settled by a script without a transcript |
+| `machine` | 46 | Settled by a script without a transcript |
 | `untraced` | 0 | **Needs a trace; none written yet — work not done, not work impossible** |
 | `out-of-scope` | 55 | **Undecidable from a transcript, marked with its reason** |
 | -- of which reclassified from `trace` | 4 | **Argued one by one, never with the blanket reason** |
 | `foreign` | 1 | Its trace is produced inside a foreign CLI |
-| **total** | **134** | |
+| **total** | **135** | |
 
 **The out-of-scope count is the size of the blind spot, and it is published on
 purpose.** An unmarked gap reads as coverage: a reader who sees traces for most
@@ -74,7 +74,7 @@ cries wolf gets switched off along with its true findings.
 | `t4-bro` | `e650391fa48d` | `skills/t4/t4-bro/SKILL.md` |
 | `t4-dev-workflow` | `5cfa6fcd1130` | `skills/t4/t4-dev-workflow/SKILL.md` |
 | `t4-engineering-records` | `cb5174e5f4f2` | `skills/t4/t4-engineering-records/SKILL.md` |
-| `t4-project-bootstrap` | `31925d889588` | `skills/t4/t4-project-bootstrap/SKILL.md` |
+| `t4-project-bootstrap` | `d9e3fb7246f7` | `skills/t4/t4-project-bootstrap/SKILL.md` |
 | `using-t4` | `c849cef49296` | `skills/t4/using-t4/SKILL.md` |
 
 ## Traces
@@ -194,6 +194,7 @@ cries wolf gets switched off along with its true findings.
 | `t4-project-bootstrap/1fee16f0797a` | `t4-project-bootstrap` | machine | `references/governance-docs.md` | settled by a script; no transcript needed |
 | `t4-project-bootstrap/23d08263e8bd` | `t4-project-bootstrap` | machine | `references/guards-layer.md` | settled by a script; no transcript needed |
 | `t4-project-bootstrap/dada2d0a68ba` | `t4-project-bootstrap` | machine | `references/hooks-layer.md` | settled by a script; no transcript needed |
+| `t4-project-bootstrap/a543226a53d5` | `t4-project-bootstrap` | machine | `references/opencode-layer.md` | settled by a script; no transcript needed |
 | `t4-project-bootstrap/86bbe52b19a2` | `t4-project-bootstrap` | machine | `references/se-deliverables.md` | settled by a script; no transcript needed |
 | `t4-project-bootstrap/a7713e8313d8` | `t4-project-bootstrap` | traced | `t4-agent-memory` | the record for '`t4-agent-memory`' is the first of its kind in the segment |
 | `t4-project-bootstrap/a381ff0421cf` | `t4-project-bootstrap` | out-of-scope | `t4-dev-workflow` | asks whether the work was done well; no sequence of messages settles that |

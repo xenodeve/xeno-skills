@@ -44,6 +44,7 @@ gh variable set OPENCODE_AUTOMATION_CLIENT_ID --repo xenodeve/xeno-skills --body
 |---|---|
 | `.github/actions/opencode-run/` | The shared action: pinned CLI install, reviewer-skill install, OIDC sign-in and run in one step, deny-by-default tool policy, liveness watchdog. The model is set once, in its `model` default. |
 | `.github/opencode/` | `app-token.sh` and `with-app-token.sh` (mint, mask, run, revoke the App token), `post.py` (posts the review, computes the `Verdict:` line, triage), `install-skills.sh` |
+| `.github/opencode/config.json` | The only per-repo file: component labels, the audit label, and the path patterns that trigger `security-review`, `test-quality` and `skill-contract`. Everything else is shared with the bootstrap bundle (`t4-project-bootstrap` → `references/opencode/`, byte-identical, `tests/skills/test-opencode-bundle.sh`); a new repo gets it all from `setup-opencode.sh` |
 | `.github/opencode/skills/` | The reviewer skills as `<name>.md`, and their README (provenance, triggers) |
 | `.github/workflows/opencode-*.yml` | review, ask (`/oc`), audit, triage, dispatch |
 | `tests/ci/` | `test_opencode_scripts.py` (pytest) and `test-opencode-scripts.sh`, which runs it inside `bash tests/hooks/run-all.sh` |
@@ -124,6 +125,7 @@ gh variable set OPENCODE_AUTOMATION_CLIENT_ID --repo xenodeve/xeno-skills --body
 |---|---|
 | `.github/actions/opencode-run/` | action ร่วม: ติดตั้ง CLI ที่ pin ไว้, ติดตั้ง skill ของ reviewer, sign in ด้วย OIDC และรันใน step เดียว, tool policy แบบปฏิเสธเป็นค่าเริ่มต้น, liveness watchdog ตั้ง model ไว้ที่เดียวคือค่าเริ่มต้น `model` |
 | `.github/opencode/` | `app-token.sh` และ `with-app-token.sh` (ออก, mask, รัน, revoke App token), `post.py` (โพสต์ review, คำนวณบรรทัด `Verdict:`, triage), `install-skills.sh` |
+| `.github/opencode/config.json` | ไฟล์เดียวที่ต่างกันในแต่ละ repo: label ของ component, label ของ audit และ pattern ของ path ที่ทำให้ `security-review`, `test-quality` และ `skill-contract` รัน ไฟล์อื่นทั้งหมดใช้ร่วมกับ bundle ของ bootstrap (`t4-project-bootstrap` → `references/opencode/` ตรงกันทุก byte ตรวจโดย `tests/skills/test-opencode-bundle.sh`) repo ใหม่ได้ทั้งหมดจาก `setup-opencode.sh` |
 | `.github/opencode/skills/` | skill ของ reviewer ในรูป `<name>.md` และ README ของมัน (ที่มา, เงื่อนไขการรัน) |
 | `.github/workflows/opencode-*.yml` | review, ask (`/oc`), audit, triage, dispatch |
 | `tests/ci/` | `test_opencode_scripts.py` (pytest) และ `test-opencode-scripts.sh` ที่รันมันภายใน `bash tests/hooks/run-all.sh` |

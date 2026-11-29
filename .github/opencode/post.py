@@ -20,8 +20,30 @@ import sys
 from pathlib import Path
 
 INLINE_RE = re.compile(r"```json opencode-inline\s*\n(.*?)\n```", re.S)
+
+
+def load_config(path: Path) -> dict:
+    """The per-repo settings: component labels, the audit label, and which paths trigger
+    which conditional reviewer skill. Everything else in this file is shared by every repo
+    (the bootstrap copies it byte for byte), so a missing or malformed config stops here."""
+    try:
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+        assert isinstance(cfg, dict)
+        assert isinstance(cfg["components"], list) and all(isinstance(c, str) for c in cfg["components"])
+        assert isinstance(cfg["auditLabel"], str) and cfg["auditLabel"]
+        assert isinstance(cfg["conditionalSkills"], list)
+        for entry in cfg["conditionalSkills"]:
+            assert isinstance(entry, dict) and {"skill", "paths", "skip"} <= set(entry)
+            assert all(isinstance(entry[k], str) for k in ("skill", "paths", "skip"))
+            re.compile(entry["paths"])
+    except (OSError, ValueError, KeyError, TypeError, AssertionError, re.error) as exc:
+        raise SystemExit(f"config: {path} is missing or malformed ({type(exc).__name__}: {exc})") from None
+    return cfg
+
+
+CONFIG = load_config(Path(__file__).with_name("config.json"))
 # Component labels, as docs/agents/triage-labels.md states them (a test compares the two).
-COMPONENTS = {"t4", "hooks", "multi-agent", "ci", "research"}
+COMPONENTS = set(CONFIG["components"])
 # wontfix is a maintainer decision; the bot never applies it.
 ROLES = {"needs-triage", "needs-info", "ready-for-agent", "ready-for-human"}
 MAX_INLINE = 15
@@ -291,27 +313,17 @@ def triage(answer_path: str, repo: str, issue: str, body_path: str, existing_csv
     return 0
 
 
-# The gate and guard scripts are this repo's security boundary, in both delivery paths.
-BOUNDARY = r"hooks/|\.githooks/|skills/t4/t4-project-bootstrap/references/(hooks|guards)/"
-SECURITY_PATHS = re.compile(rf"^(\.env|\.github/|\.claude/|\.opencode/|{BOUNDARY})")
-CODE_PATHS = re.compile(rf"(\.py|\.sh|\.js|\.ts)$|^(scripts/|tests/|{BOUNDARY})")
-SKILL_PATHS = re.compile(r"^skills/")
-
-
-def select_skills(files: list[str]) -> tuple[list[str], list[str]]:
-    """Map the PR's changed files to (skills to run, "skill — reason" skipped)."""
+def select_skills(files: list[str], cfg: dict | None = None) -> tuple[list[str], list[str]]:
+    """Map the PR's changed files to (skills to run, "skill — reason" skipped). The
+    conditional skills and their path triggers come from config.json."""
     run = ["code-review", "scrutinize", "simplify"]
     skipped = []
-    conditional = (
-        ("security-review", SECURITY_PATHS, "no security paths touched"),
-        ("test-quality", CODE_PATHS, "no code changes"),
-        ("skill-contract", SKILL_PATHS, "no skill changes"),
-    )
-    for skill, pattern, reason in conditional:
+    for entry in (cfg or CONFIG)["conditionalSkills"]:
+        pattern = re.compile(entry["paths"])
         if any(pattern.search(f) for f in files):
-            run.append(skill)
+            run.append(entry["skill"])
         else:
-            skipped.append(f"{skill} — {reason}")
+            skipped.append(f"{entry['skill']} — {entry['skip']}")
     return [*run, "t4-gates"], skipped
 
 

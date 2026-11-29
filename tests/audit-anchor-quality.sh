@@ -100,6 +100,9 @@
 #     test-bootstrap-wiring-rule
 #     test-repo-self-bootstrap (this repo's own install against the standard it
 #       ships — the repo root IS the system under test; nothing was withdrawn)
+#     test-opencode-bundle (STRUCTURAL, #440: the bootstrap's OpenCode bundle is
+#       this repo's tooling byte for byte, and setup-opencode.sh installs it; it
+#       adds a layer where the bootstrap had none, so no wording was withdrawn)
 #
 #   CLASSIFIED 2026-08-16 while giving finding A teeth (#142). Two suites were
 #   corrective-by-omission rather than by judgement, and reading them says
@@ -146,7 +149,7 @@ done
 NOT_CORRECTIVE="test-anti-sticking-rule test-backgrounded-call-rule test-exemption-rule
 test-offered-skip-rule test-root-cause-rule test-verdict-rule test-delegation-precondition
 test-ci-templates test-survey-rule test-gate-ledger-rule test-bootstrap-wiring-rule
-test-bro-rule test-repo-self-bootstrap test-clink-prefix-rule test-prompt-audit-rule test-surgical-completion-rule test-blinded-agentic-rule test-synthesis-steps-rule test-tracker-body-edit-rule test-restore-mechanism-rule test-bro-trigger-rule test-scope-check-rule test-evidence-scope-rule test-number-unit-rule test-non-t4-route-rule"
+test-bro-rule test-repo-self-bootstrap test-clink-prefix-rule test-prompt-audit-rule test-surgical-completion-rule test-blinded-agentic-rule test-synthesis-steps-rule test-tracker-body-edit-rule test-restore-mechanism-rule test-bro-trigger-rule test-scope-check-rule test-evidence-scope-rule test-number-unit-rule test-non-t4-route-rule test-opencode-bundle"
 cd "$REPO_ROOT" || exit 0
 
 suites=0; positive_only=0; shadowed=0; loose=0; anchors_total=0
