@@ -26,6 +26,8 @@ case "$1 $2" in
        */contents/.claude/t4.json)  # the default branch's config: remote.json, else a mirror of the local one
          if [ -f "$FIX/fail.contents" ]; then cat "$FIX/fail.contents" >&2; exit 1; fi
          src="$FIX/remote.json"; [ -f "$src" ] || src="$CLAUDE_PROJECT_DIR/.claude/t4.json"
+         # Another repo named with --repo / a PR URL: its own config, other.json (absent = 404).
+         case "$*" in *"repos/other/gated/"*) src="$FIX/other.json" ;; esac
          [ -f "$src" ] || { echo "HTTP 404: Not Found" >&2; exit 1; }
          perl -MMIME::Base64 -0777 -ne '(my $b = encode_base64($_)) =~ s/\n/\\n/g; print qq({"type":"file","encoding":"base64","content":"$b"})' "$src"
          exit 0 ;;
@@ -185,12 +187,23 @@ reset; set_cfg false; run allow "opt-in off: git status never calls gh" "git sta
 on_remote() { cp "$TMP/base.json" "$FIX/remote.json"; perl -0777 -i -pe "s/\"requireOpenCodeReview\": *[a-z]+/\"requireOpenCodeReview\": $1/" "$FIX/remote.json"; }
 reset; set_cfg false; on_remote true; reviews '[]'; run block "local false, default branch true: gated" "$M" "no review by"
 # Shipped through the plugin, the hook runs in every repo. Without the local
-# .claude/t4.json marker the repo is not a T4 repo, and like every T4 hook it is silent
-# (OrionFX gates here because its hook is repo-local; xeno-skills #441 deviation).
-reset; rm "$TMP/proj/.claude/t4.json"; on_remote true; reviews '[]'; run allow "no local t4.json: not a T4 repo, silent" "$M"
-called "no local t4.json, merge: gh never called" ""
+# .claude/t4.json marker it has no opinion on ordinary commands (it never starts perl
+# unless the text says "merge"), but a merge it can parse still reads the TARGET repo's
+# default-branch config: a worktree of a branch from before the bootstrap, or a deleted
+# t4.json, must not switch the gate off (independent review of #441).
+reset; rm "$TMP/proj/.claude/t4.json"; on_remote true; reviews '[]'; run block "no local t4.json, default branch on: still gated" "$M" "no review by"
+reset; rm "$TMP/proj/.claude/t4.json"; echo "gh: Not Found (HTTP 404)" > "$FIX/fail.contents"; run allow "no local t4.json, none on the default branch (404): not a T4 repo" "$M"
 reset; rm "$TMP/proj/.claude/t4.json"; run allow "no local t4.json: git status is untouched" "git status"; called "no local t4.json, git status: gh never called" ""
-reset; rm "$TMP/proj/.claude/t4.json"; run allow "no local t4.json: a mention of a merge is untouched" "rg 'pr merge' docs/"
+reset; rm "$TMP/proj/.claude/t4.json"; run allow "no local t4.json: a mention of a merge is untouched" "rg 'pr merge' docs/"; called "no local t4.json, a mention: gh never called" ""
+# The config is read from the repo the merge TARGETS (--repo, -R, a PR URL), not from
+# the one the project directory resolves to (independent review of #441: a 404 for the
+# local repo let `gh pr merge --repo <gated repo>` through).
+on_other() { cp "$TMP/base.json" "$FIX/other.json"; perl -0777 -i -pe "s/\"requireOpenCodeReview\": *[a-z]+/\"requireOpenCodeReview\": $1/" "$FIX/other.json"; }
+reset; set_cfg false; on_remote false; on_other true; reviews '[]'; run block "--repo naming a gated repo: gated by THAT repo's config" "gh pr merge --repo other/gated 7 --squash $MHC" "no review by"
+called "--repo: the target repo's config is read" "^api repos/other/gated/contents/\.claude/t4\.json$"
+reset; set_cfg false; on_remote false; on_other true; reviews '[]'; run block "-R<repo> naming a gated repo: gated" "gh pr merge -Rother/gated 7 --squash $MHC" "no review by"
+reset; set_cfg false; on_remote false; on_other true; reviews '[]'; run block "a PR URL of a gated repo: gated" "gh pr merge https://github.com/other/gated/pull/7 --squash $MHC" "no review by"
+reset; set_cfg false; on_remote false; reviews '[]'; run allow "--repo naming a repo with no t4.json (404): no opinion" "gh pr merge --repo other/gated 7 --squash $MHC"
 # A T4 repo whose default branch has no .claude/t4.json yet (its first PR adds it):
 # HTTP 404 means the default branch has not switched the gate on. Any other error
 # still fails closed (the 502 cases below).

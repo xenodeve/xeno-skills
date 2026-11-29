@@ -138,10 +138,12 @@ the plugin and copied by the bootstrap) runs on Bash, PowerShell and Monitor com
 GitHub MCP merge tools. It is on when `"requireOpenCodeReview": true` is set in the working-tree
 `.claude/t4.json` **or** in the default branch's copy, which it reads with `gh api`. When the
 default branch has it on, that copy's settings win (bot login, `riskPaths`, cap), so an
-uncommitted edit or an old worktree cannot switch it off. Two deviations from OrionFX, because
-this copy runs in every repo: without a local `.claude/t4.json` it is silent (not a T4 repo),
-and an HTTP 404 for the default branch's `.claude/t4.json` means that branch has not switched the
-gate on (a new repo's first PR). Every other read error denies.
+uncommitted edit or an old worktree cannot switch it off. The config is read from the repo the
+merge **targets** (`--repo`, `-R`, a PR URL), not only from the one the project directory
+resolves to. Deviations from OrionFX, because this copy runs in every repo: without a local
+`.claude/t4.json`, a command that does not say "merge" gets no opinion, and a merge is judged by
+the target repo's default-branch config alone; an HTTP 404 for that config means the gate is off
+there (no T4 config, or a new repo's first PR). Every other read error denies.
 
 ### Who reviews
 
@@ -406,10 +408,12 @@ ship" ข้างบนชี้มาที่นี่ หัวข้อน�
 bootstrap คัดลอกไปให้) ทำงานกับคำสั่งของ Bash, PowerShell และ Monitor และกับ tool merge ของ GitHub MCP
 มันเปิดเมื่อ `"requireOpenCodeReview": true` อยู่ใน `.claude/t4.json` ของ working tree **หรือ** ในสำเนาของ
 default branch ซึ่ง hook อ่านด้วย `gh api` ถ้า default branch เปิดไว้ ค่าในสำเนานั้นชนะ (bot login,
-`riskPaths`, เพดานรอบ) การแก้ที่ยังไม่ commit หรือ worktree เก่าจึงปิดมันไม่ได้ ต่างจาก OrionFX สองข้อ
-เพราะสำเนานี้ทำงานในทุก repo: ถ้าไม่มี `.claude/t4.json` ในเครื่อง hook จะเงียบ (ไม่ใช่ T4 repo) และ
-HTTP 404 ตอนอ่าน `.claude/t4.json` ของ default branch แปลว่า branch นั้นยังไม่ได้เปิด gate (PR แรกของ
-repo ใหม่) error ตอนอ่านแบบอื่นทั้งหมดจะปฏิเสธ
+`riskPaths`, เพดานรอบ) การแก้ที่ยังไม่ commit หรือ worktree เก่าจึงปิดมันไม่ได้ config อ่านจาก repo ที่
+merge **เข้าไป** (`--repo`, `-R`, URL ของ PR) ไม่ใช่แค่ repo ที่ project directory ชี้อยู่ ต่างจาก OrionFX
+เพราะสำเนานี้ทำงานในทุก repo: ถ้าไม่มี `.claude/t4.json` ในเครื่อง คำสั่งที่ไม่มีคำว่า "merge" จะไม่ถูก
+แตะ และ merge จะตัดสินจาก config บน default branch ของ repo ปลายทางอย่างเดียว HTTP 404 ตอนอ่าน config
+นั้นแปลว่า gate ปิดอยู่ที่ repo นั้น (ไม่มี config ของ T4 หรือเป็น PR แรกของ repo ใหม่) error ตอนอ่านแบบอื่น
+ทั้งหมดจะปฏิเสธ
 
 ### ใคร review
 

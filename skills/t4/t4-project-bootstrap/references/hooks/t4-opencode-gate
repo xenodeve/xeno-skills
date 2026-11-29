@@ -6,10 +6,13 @@
 # T4 OpenCode merge gate: the OpenCode review at the PR head SHA (xeno-skills #441).
 #
 # Ported from Slow-Inc/OrionFX (issue #149, PR #150 at 116845f), where it is the
-# repo-local .claude/hooks/orionfx-opencode-merge-gate. Two deviations, because this
-# copy ships to every repo through the plugin: no local .claude/t4.json marker = not a
-# T4 repo = silent, like every T4 hook; and an HTTP 404 for the default branch's
-# .claude/t4.json means that branch has not switched the gate on (a T4 repo's first PR).
+# repo-local .claude/hooks/orionfx-opencode-merge-gate. Deviations, because this copy
+# ships to every repo through the plugin: without a local .claude/t4.json, a command
+# that does not say "merge" gets no opinion (perl never starts), and a merge is judged
+# only by the TARGET repo's default-branch config; an HTTP 404 for that config means
+# the gate is off there (a repo with no T4 config, or a T4 repo's first PR). The config
+# is always read from the repo the merge targets (--repo, -R, a PR URL), never only
+# from the project directory's.
 #
 # PreToolUse on Bash, PowerShell and Monitor commands, and on GitHub MCP merge tools.
 # Active when "requireOpenCodeReview" is true in the working-tree .claude/t4.json OR in
@@ -94,10 +97,20 @@ IFS= read -r -d '' input || true
 # .claude/t4.json from GitHub when it matters, and the gate is on if either says true
 # (a local edit or an old worktree cannot turn it off -- OrionFX #150 review).
 cfg="${CLAUDE_PROJECT_DIR:-.}/.claude/t4.json"
-# No marker: not a T4 repo, and the plugin runs this hook in every repo. Silent.
-[ -f "$cfg" ] || exit 0
+# No local marker: this checkout is not (or not yet) a T4 repo, and the plugin runs this
+# hook in every repo. Ordinary commands get no opinion and never start perl. A command
+# whose text says "merge" still goes to perl, which reads the TARGET repo's default-branch
+# config once it has parsed a merge: a worktree of a branch from before the bootstrap,
+# or a deleted t4.json, must not switch a repo's gate off (independent review of #441).
+T4OC_NO_MARKER=false
+if [ ! -f "$cfg" ]; then
+  shopt -s nocasematch
+  [[ "$input" == *merge* ]] || exit 0
+  shopt -u nocasematch
+  T4OC_NO_MARKER=true
+fi
 cfg_txt=""
-IFS= read -r -d '' cfg_txt < "$cfg" || true
+[ -f "$cfg" ] && { IFS= read -r -d '' cfg_txt < "$cfg" || true; }
 T4OC_LOCAL_ON=false
 [[ "$cfg_txt" =~ \"requireOpenCodeReview\"[[:space:]]*:[[:space:]]*true ]] && T4OC_LOCAL_ON=true
 
@@ -113,7 +126,7 @@ if [ -z "$T4OC_GH" ]; then
     [ -x "$c" ] && { T4OC_GH="$c"; break; }
   done
 fi
-export T4OC_GH T4OC_CFG="$cfg" T4OC_LOCAL_ON
+export T4OC_GH T4OC_CFG="$cfg" T4OC_LOCAL_ON T4OC_NO_MARKER
 out="$(printf '%s' "$input" | perl -x "$0")"
 rc=$?
 [ "$rc" = 0 ] || deny "internal error (the checker exited with $rc). Blocking (fail closed)."
@@ -150,7 +163,11 @@ chdir $ENV{CLAUDE_PROJECT_DIR} if defined $ENV{CLAUDE_PROJECT_DIR} && -d $ENV{CL
 # riskPaths, cap) are used. The default branch is read lazily -- only before a deny or
 # the first gh call -- so with the switch off locally, ordinary commands cost nothing.
 my $LOCAL_ON = ($ENV{T4OC_LOCAL_ON} // '') eq 'true';
+my $NO_MARKER = ($ENV{T4OC_NO_MARKER} // '') eq 'true';
 my ($cfg, $resolved) = (undef, 0);
+# The repo whose default-branch config decides: the one the merge TARGETS (--repo, -R, a
+# PR URL), set once a merge is parsed; until then the one gh resolves from the project.
+my ($MERGE_SEEN, $CFG_REPO) = (0, '{owner}/{repo}');
 
 # One deny object on stdout, exit 0 (see the header: the exit code can be lost).
 sub deny_json {
@@ -160,7 +177,11 @@ sub deny_json {
     exit 0;
 }
 sub block {
-    resolve_cfg() unless $resolved || $LOCAL_ON;   # switch off everywhere: no opinion (exit 0)
+    unless ($resolved || $LOCAL_ON) {
+        # No local marker and no merge parsed yet: not a T4 checkout, no opinion.
+        exit 0 if $NO_MARKER && !$MERGE_SEEN;
+        resolve_cfg();   # switch off everywhere: no opinion (exit 0)
+    }
     deny_json($_[0]);
 }
 sub H { ref $_[0] eq 'HASH' ? $_[0] : {} }
@@ -171,11 +192,12 @@ sub resolve_cfg {
     $resolved = 1;   # first: a deny raised while fetching must not recurse here
     # HTTP 404: the default branch has no .claude/t4.json yet (a T4 repo's first PR
     # adds it), so it has not switched the gate on. Any other failure denies.
-    my ($o, $rc, $e) = gh_run('api', 'repos/{owner}/{repo}/contents/.claude/t4.json');
+    my $path = "repos/$CFG_REPO/contents/.claude/t4.json";
+    my ($o, $rc, $e) = gh_run('api', $path);
     my $remote;
     if ($rc != 0 && $e =~ /\bHTTP 404\b/) { $remote = {} }
     else {
-        gh_fail("api repos/{owner}/{repo}/contents/.claude/t4.json", $rc, $e) if $rc != 0;
+        gh_fail("api $path", $rc, $e) if $rc != 0;
         my $f = eval { $JSON->decode($o) };
         $remote = eval { $JSON->decode(decode_base64(H($f)->{content} // '')) };
     }
@@ -392,6 +414,22 @@ exit 0 unless $n_kw;
 
 sub is_merge_seg { my $s = shift; @$s >= 3 && is_gh($s->[0]) && $s->[1] eq 'pr' && $s->[2] eq 'merge' }
 my @merges = grep { is_merge_seg($_) } @segs;
+# The repo the merge targets: `-R x`, `-Rx`, `--repo x`, `--repo=x` ([HOST/]OWNER/REPO),
+# or a PR URL. Its default branch decides whether the gate is on, not the project's.
+if (@merges) {
+    $MERGE_SEEN = 1;
+    my @t = @{ $merges[0] }[3 .. $#{ $merges[0] }];
+    for (my $i = 0; $i < @t; $i++) {
+        my $v;
+        if    ($t[$i] eq '-R' || $t[$i] eq '--repo') { $v = $t[$i + 1] // '' }
+        elsif ($t[$i] =~ /^(?:--repo=|-R)(.+)$/s)   { $v = $1 }
+        elsif ($t[$i] =~ m{^https://github\.com/([\w.-]+/[\w.-]+)/pull/\d+/?$}) { $CFG_REPO = $1; next }
+        next unless defined $v;
+        $v =~ m{^(?:[\w.-]+/)?([\w.-]+/[\w.-]+)$} or block("cannot tell which repo `--repo $v` names, so its gate "
+            . "cannot be read. Use OWNER/REPO.");
+        $CFG_REPO = $1;
+    }
+}
 block("this command mentions a merge ($n_kw place(s)) $UNCHECKABLE") unless @merges == 1 && $n_kw == 1;
 # Another statement in the same call can change WHICH gh runs (`export PATH=...;`,
 # `hash -p`, `alias`, `cd`) or where its output goes, so the merge must stand alone.
